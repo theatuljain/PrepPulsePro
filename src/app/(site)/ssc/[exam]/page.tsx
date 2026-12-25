@@ -64,11 +64,11 @@ export default async function ExamPage({ params }: PageProps<"/ssc/[exam]">) {
             <li key={stage.slug}>
               <Link
                 href={`/ssc/${exam.slug}/${stage.slug}`}
-                className="flex h-full items-center gap-4 rounded-xl border-2 border-transparent bg-white p-6 transition-colors hover:border-brand"
+                className="flex h-full items-center gap-4 rounded-2xl border-2 border-transparent bg-white p-6 text-ink transition-colors hover:border-gold"
               >
                 <span className="flex-1">
                   <span className="block text-2xl font-bold">Practise {stage.name}</span>
-                  <span className="block font-medium text-teal">{stage.official}</span>
+                  <span className="block font-medium text-gold-dark">{stage.official}</span>
                   <span className="mt-2 block text-muted">{stage.summary}</span>
                 </span>
                 <ChevronRight aria-hidden className="size-7 shrink-0 text-brand" />
@@ -78,7 +78,7 @@ export default async function ExamPage({ params }: PageProps<"/ssc/[exam]">) {
         </ul>
       </PageHead>
 
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <section className="py-12">
           <h2 className="text-3xl font-bold">About the exam</h2>
           <dl className="mt-5 grid gap-6 md:grid-cols-2">
@@ -147,7 +147,7 @@ function Pattern({ stage }: { stage: Stage }) {
   const hasQualifying = counted.length < stage.pattern.length;
 
   return (
-    <div className="overflow-hidden rounded-xl border border-line">
+    <div className="overflow-hidden rounded-2xl border border-line bg-white">
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 bg-ink px-5 py-4 text-white">
         <h3 className="text-xl font-bold">
           {stage.name} <span className="font-medium">({stage.official})</span>
@@ -162,7 +162,7 @@ function Pattern({ stage }: { stage: Stage }) {
             <col className="w-[20%]" />
             <col className="w-[18%]" />
           </colgroup>
-          <thead className="bg-[#eaf0ff]">
+          <thead className="bg-mist">
             <tr>
               <th className="px-5 py-3">Subject</th>
               <th className="px-3 py-3 text-center">Questions</th>

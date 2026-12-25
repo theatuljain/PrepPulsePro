@@ -8,6 +8,14 @@ export const subjects: Record<SubjectKey, string> = {
   hindi: "Hindi (हिंदी)",
 };
 
+export const topics: Record<SubjectKey, string[]> = {
+  reasoning: ["Analogy", "Series", "Coding and decoding", "Blood relations", "Syllogism", "Direction sense", "Ranking", "Venn diagrams"],
+  gk: ["History", "Polity", "Geography", "Economy", "General science", "Static GK", "Awards and sports"],
+  maths: ["Percentage", "Profit and loss", "Interest", "Ratio", "Time and work", "Speed and distance", "Algebra", "Geometry", "Trigonometry"],
+  english: ["Synonyms and antonyms", "Spelling", "Idioms", "One-word substitution", "Error spotting", "Active and passive voice", "Direct and indirect speech"],
+  hindi: ["पर्यायवाची", "विलोम", "संधि", "समास", "मुहावरे", "शुद्ध वर्तनी", "उपसर्ग और प्रत्यय"],
+};
+
 export type PatternRow = {
   part: string;
   questions: string;
@@ -276,6 +284,11 @@ export function findStage(examSlug: string, stageSlug: string) {
 /** Hindi is offered as extra sectional practice for every stage. */
 export const sectionalSubjects = (stage: Stage): SubjectKey[] =>
   stage.subjects.includes("hindi") ? stage.subjects : [...stage.subjects, "hindi"];
+
+export const FULL_SETS = [1, 2];
+
+export const testCount = (exam: Exam) =>
+  exam.stages.reduce((n, s) => n + sectionalSubjects(s).length + FULL_SETS.length + pyqYears.length, 0);
 
 export const fullSectionCount = (stage: Stage) =>
   Math.min(SECTIONAL.questions, Math.floor(FULL_QUESTIONS / stage.subjects.length));

@@ -1,15 +1,17 @@
 @import "tailwindcss";
 
 @theme {
-  --color-ink: #13203f;
-  --color-muted: #56627d;
-  --color-line: #d9e0ec;
-  --color-mist: #f3f6fb;
-  --color-brand: #2456e6;
-  --color-brand-dark: #1a41b5;
-  --color-teal: #0a7f9e;
-  --color-pulse: #f4511e;
-  --color-pulse-dark: #c93c10;
+  --color-ink: #0f3d3e;
+  --color-muted: #51605f;
+  --color-line: #e6e1d6;
+  --color-ivory: #faf8f3;
+  --color-mist: #f4f0e6;
+  --color-brand: #0f3d3e;
+  --color-brand-dark: #175456;
+  --color-gold: #f59e0b;
+  --color-gold-dark: #985a08;
+  --color-pulse: #e85d3f;
+  --color-pulse-dark: #c4432a;
   /* Question states, matching the government computer based test */
   --color-done: #1f8a3b;
   --color-skip: #cf3a24;
@@ -17,7 +19,8 @@
 }
 
 @theme inline {
-  --font-sans: var(--font-anek), var(--font-anek-hindi), sans-serif;
+  --font-sans: var(--font-inter), var(--font-hindi), sans-serif;
+  --font-heading: var(--font-jakarta), var(--font-hindi), sans-serif;
 }
 
 body {
@@ -26,8 +29,14 @@ body {
   font-family: var(--font-sans);
 }
 
+h1,
+h2,
+h3 {
+  font-family: var(--font-heading);
+}
+
 :focus-visible {
-  outline: 3px solid var(--color-brand);
+  outline: 3px solid var(--color-pulse);
   outline-offset: 2px;
 }
 
@@ -38,21 +47,33 @@ label:has(input) {
 }
 
 dialog::backdrop {
-  background: rgb(19 32 63 / 0.55);
+  background: rgb(8 30 31 / 0.6);
 }
 
 @layer components {
   .btn {
-    @apply inline-flex min-h-11 items-center justify-center rounded-md px-5 text-base font-semibold transition-colors disabled:opacity-50;
+    @apply inline-flex min-h-11 items-center justify-center rounded-xl px-5 text-base font-semibold transition-colors disabled:opacity-50;
   }
   .btn-primary {
     @apply bg-brand text-white hover:bg-brand-dark;
   }
+  .btn-pulse {
+    @apply bg-pulse-dark text-white hover:bg-[#a83620];
+  }
   .btn-plain {
     @apply border border-line bg-white text-ink hover:border-ink;
   }
+  .card {
+    @apply rounded-2xl border border-line bg-white transition hover:border-brand hover:shadow-[0_12px_28px_-10px_rgb(15_61_62/0.18)];
+  }
+  /* Dark green panels with the fine dot pattern */
+  .dots {
+    background-color: var(--color-ink);
+    background-image: radial-gradient(rgb(255 255 255 / 0.12) 1px, transparent 1px);
+    background-size: 20px 20px;
+  }
   .field {
-    @apply mt-1 block min-h-11 w-full rounded-md border border-[#8a96ad] bg-white px-3 text-base text-ink;
+    @apply mt-1 block min-h-11 w-full rounded-md border border-[#8b9592] bg-white px-3 text-base text-ink;
   }
 }
 

@@ -1,20 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import type { LiveItem } from "@/lib/live-items";
 import { formatIst, formatWait } from "@/lib/time";
 import { useNow } from "./use-now";
 
-type Item = {
-  id: string;
-  title: string;
-  subtitle: string;
-  startAt: number;
-  endAt: number;
-  minutes: number;
-  questions: number;
-};
-
-export function LiveList({ exams, now: serverNow }: { exams: Item[]; now: number }) {
+export function LiveList({ exams, now: serverNow }: { exams: LiveItem[]; now: number }) {
   const now = useNow(serverNow);
   const groups = [
     {
@@ -33,7 +24,7 @@ export function LiveList({ exams, now: serverNow }: { exams: Item[]; now: number
 
   if (groups.length === 0) {
     return (
-      <div className="mt-8 rounded-lg bg-mist p-8">
+      <div className="mt-8 rounded-2xl border border-line bg-white p-8">
         <h2 className="text-xl font-bold">No live exam is scheduled yet</h2>
         <p className="mt-2 text-muted">Take a full mock test while you wait for the next one.</p>
         <Link href="/ssc" className="btn btn-primary mt-5">
@@ -46,12 +37,12 @@ export function LiveList({ exams, now: serverNow }: { exams: Item[]; now: number
   return groups.map((group) => (
     <section key={group.title} className="mt-10">
       <h2 className="text-2xl font-bold">{group.title}</h2>
-      <ul className="mt-3 divide-y divide-line border-y border-line">
+      <ul className="mt-3 space-y-4">
         {group.items.map((e) => {
           const open = e.startAt <= now && now < e.endAt;
           const upcoming = now < e.startAt;
           return (
-            <li key={e.id} className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 py-5">
+            <li key={e.id} className="flex flex-wrap items-center card justify-between gap-x-8 gap-y-4 p-5 sm:px-6">
               <div>
                 <h3 className="text-xl font-semibold">{e.title}</h3>
                 <p>{e.subtitle}</p>
@@ -74,7 +65,7 @@ export function LiveList({ exams, now: serverNow }: { exams: Item[]; now: number
                   </p>
                   <Link
                     href={`/live/${e.id}`}
-                    className={`btn ${open ? "bg-pulse-dark text-white hover:bg-ink" : "btn-plain"}`}
+                    className={`btn ${open ? "btn-pulse" : "btn-plain"}`}
                   >
                     {open ? "Join live exam" : "Read instructions"}
                   </Link>

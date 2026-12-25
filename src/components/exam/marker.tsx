@@ -14,7 +14,7 @@ const look: Record<Status, string> = {
   skipped: "rounded-b-[45%] rounded-t-sm bg-skip text-white",
   marked: "rounded-full bg-mark text-white",
   "answered-marked": "rounded-full bg-mark text-white",
-  unseen: "rounded-sm border border-[#8a96ad] bg-white text-ink",
+  unseen: "rounded-sm border border-[#8b9592] bg-white text-ink",
 };
 
 export function Marker({

@@ -197,7 +197,7 @@ export function Runner({
                 {q.options.map((option, i) => (
                   <label
                     key={option}
-                    className="flex items-center gap-4 rounded-md border border-line px-4 py-3 hover:border-ink has-checked:border-brand has-checked:bg-[#eef3ff]"
+                    className="flex items-center gap-4 rounded-md border border-line px-4 py-3 hover:border-ink has-checked:border-brand has-checked:bg-[#eaf3f1]"
                   >
                     <input
                       type="radio"

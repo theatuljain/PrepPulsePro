@@ -6,7 +6,7 @@ const columns: { title: string; links: [string, string][] }[] = [
   { title: "SSC exams", links: exams.map((e) => [e.name, `/ssc/${e.slug}`]) },
   {
     title: "Practice",
-    links: [["All exams", "/#exams"], ["SSC mock tests", "/ssc"], ["Live exams", "/live"]],
+    links: [["All exams", "/exams"], ["SSC mock tests", "/ssc"], ["Live exams", "/live"]],
   },
   {
     title: "Help",
@@ -16,14 +16,14 @@ const columns: { title: string; links: [string, string][] }[] = [
 
 export function SiteFooter() {
   return (
-    <footer className="bg-ink text-white">
+    <footer className="dots text-white">
       {/* The pulse line from the logo, running the full width of the page */}
       <svg aria-hidden viewBox="0 0 1200 60" className="block h-10 w-full sm:h-14" preserveAspectRatio="none">
         <defs>
           <linearGradient id="pulse" x1="0" x2="1200" y1="0" y2="0" gradientUnits="userSpaceOnUse">
-            <stop offset="0" stopColor="#3f6df2" />
-            <stop offset="0.5" stopColor="#1fb4d2" />
-            <stop offset="1" stopColor="#ff6a3c" />
+            <stop offset="0" stopColor="#f59e0b" />
+            <stop offset="0.5" stopColor="#f2844a" />
+            <stop offset="1" stopColor="#e85d3f" />
           </linearGradient>
         </defs>
         <path
@@ -35,7 +35,7 @@ export function SiteFooter() {
           vectorEffect="non-scaling-stroke"
         />
       </svg>
-      <div className="mx-auto grid max-w-6xl gap-10 px-4 pt-6 pb-12 sm:px-6 md:grid-cols-[1.8fr_1fr_1fr_1fr]">
+      <div className="mx-auto grid max-w-7xl gap-10 px-4 pt-6 pb-12 sm:px-6 lg:px-8 md:grid-cols-[1.8fr_1fr_1fr_1fr]">
         <div>
           <Link href="/" className="inline-flex items-center gap-3">
             <span className="rounded-lg bg-white p-1.5">
@@ -43,10 +43,10 @@ export function SiteFooter() {
             </span>
             <span className="text-2xl font-bold">PrepPulsePro</span>
           </Link>
-          <p className="mt-4 max-w-xs leading-relaxed text-[#c3cee6]">
+          <p className="mt-4 max-w-xs leading-relaxed text-[#c4d8d3]">
             Mock tests for government exams, on a screen that feels like exam day.
           </p>
-          <Link href="/ssc" className="btn mt-5 bg-pulse-dark text-white hover:bg-white hover:text-ink">
+          <Link href="/ssc" className="btn mt-5 btn-pulse">
             Start a mock test
           </Link>
         </div>
@@ -56,7 +56,7 @@ export function SiteFooter() {
             <ul className="mt-2">
               {c.links.map(([label, href]) => (
                 <li key={label}>
-                  <Link href={href} className="inline-block py-1.5 text-[#c3cee6] underline-offset-4 hover:text-white hover:underline">
+                  <Link href={href} className="inline-block py-1.5 text-[#c4d8d3] underline-offset-4 hover:text-white hover:underline">
                     {label}
                   </Link>
                 </li>
@@ -66,7 +66,7 @@ export function SiteFooter() {
         ))}
       </div>
       <div className="border-t border-white/15">
-        <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-x-8 gap-y-2 px-4 py-5 text-sm text-[#c3cee6] sm:px-6">
+        <div className="mx-auto flex max-w-7xl flex-wrap justify-between gap-x-8 gap-y-2 px-4 py-5 text-sm text-[#c4d8d3] sm:px-6 lg:px-8">
           <p>© 2026 PrepPulsePro</p>
           <p>Not connected with the Staff Selection Commission. Official notices are on ssc.gov.in.</p>
         </div>

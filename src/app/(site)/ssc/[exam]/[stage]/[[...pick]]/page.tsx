@@ -19,6 +19,7 @@ import { MockGuide, StartGuide, TestGuide } from "@/components/stage-guide";
 import {
   exams,
   findStage,
+  FULL_SETS,
   fullSectionCount,
   pyqYears,
   SECTIONAL,
@@ -105,7 +106,7 @@ export default async function StagePage({ params }: Props) {
         title={views[view].title}
         text={`${name}, ${stage.official}`}
       />
-      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
+      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
         {view === "" && (
           <ul className="grid gap-5 md:grid-cols-2">
             <Choice
@@ -117,7 +118,7 @@ export default async function StagePage({ params }: Props) {
             />
             <Choice
               icon={CalendarClock}
-              tone="bg-teal"
+              tone="bg-gold-dark"
               title="Previous year questions"
               text="Practise in the style of the 2023, 2024 and 2025 papers."
               href={`${path}/pyq`}
@@ -158,7 +159,7 @@ export default async function StagePage({ params }: Props) {
         )}
         {view === "mock/full" && (
           <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {[1, 2].map((n) => (
+            {FULL_SETS.map((n) => (
               <TestCard
                 key={n}
                 icon={FileText}
@@ -216,7 +217,7 @@ function Choice({
     <li>
       <Link
         href={href}
-        className="flex h-full items-center gap-5 rounded-xl border-2 border-line p-6 transition-colors hover:border-brand hover:bg-[#f5f8ff] sm:p-8"
+        className="flex h-full items-center gap-5 card p-6 sm:p-8"
       >
         <span className={`flex size-16 shrink-0 items-center justify-center rounded-xl text-white ${tone}`}>
           <Icon aria-hidden className="size-8" strokeWidth={1.75} />
@@ -245,8 +246,8 @@ function TestCard({
   href: string;
 }) {
   return (
-    <li className="flex flex-col rounded-xl border border-line p-5">
-      <Icon aria-hidden className="size-8 text-teal" strokeWidth={1.75} />
+    <li className="card flex flex-col p-5">
+      <Icon aria-hidden className="size-8 text-gold-dark" strokeWidth={1.75} />
       <h2 className="mt-3 text-xl leading-tight font-bold">{title}</h2>
       <p className="mt-1 flex-1 text-muted">{note}</p>
       <dl className="my-5 grid grid-cols-3 rounded-lg bg-mist py-3 text-center">

@@ -1,15 +1,6 @@
 import Link from "next/link";
 import { Marker, statusLabel, type Status } from "@/components/exam/marker";
-import { fullSectionCount, SECTIONAL, subjects, type Stage } from "@/lib/exams";
-import type { SubjectKey } from "@/types";
-
-const topics: Record<SubjectKey, string[]> = {
-  reasoning: ["Analogy", "Series", "Coding and decoding", "Blood relations", "Syllogism", "Direction sense", "Ranking", "Venn diagrams"],
-  gk: ["History", "Polity", "Geography", "Economy", "General science", "Static GK", "Awards and sports"],
-  maths: ["Percentage", "Profit and loss", "Interest", "Ratio", "Time and work", "Speed and distance", "Algebra", "Geometry", "Trigonometry"],
-  english: ["Synonyms and antonyms", "Spelling", "Idioms", "One-word substitution", "Error spotting", "Active and passive voice", "Direct and indirect speech"],
-  hindi: ["पर्यायवाची", "विलोम", "संधि", "समास", "मुहावरे", "शुद्ध वर्तनी", "उपसर्ग और प्रत्यय"],
-};
+import { fullSectionCount, SECTIONAL, subjects, topics, type Stage } from "@/lib/exams";
 
 const h2 = "text-2xl font-bold sm:text-3xl";
 const section = "mt-12 border-t border-line pt-10";
@@ -66,9 +57,9 @@ export function MockGuide({ stage }: { stage: Stage }) {
   return (
     <section className={section}>
       <h2 className={h2}>Compare the two</h2>
-      <div className="mt-5 overflow-x-auto rounded-xl border border-line">
+      <div className="mt-5 overflow-x-auto rounded-xl border border-line bg-white">
         <table className="w-full min-w-[32rem] table-fixed text-left">
-          <thead className="bg-[#eaf0ff]">
+          <thead className="bg-mist">
             <tr>
               <td className="w-1/5 px-5 py-3" />
               <th className="px-5 py-3">Sectional</th>
