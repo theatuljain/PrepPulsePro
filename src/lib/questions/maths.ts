@@ -1,0 +1,30 @@
+import type { Row } from "./index";
+
+// Row: question, correct option, three wrong options, explanation
+export const maths: Row[] = [
+  ["If 20% of a number is 84, what is 35% of the same number?", "147", "126", "154", "168", "The number is 84 × 5 = 420, and 35% of 420 = 147."],
+  ["An article is marked at ₹1,500 and sold after successive discounts of 20% and 10%. What is the selling price?", "₹1,080", "₹1,050", "₹1,100", "₹1,120", "1500 × 0.8 × 0.9 = 1080."],
+  ["What is the simple interest on ₹5,000 at 8% per annum for 3 years?", "₹1,200", "₹1,000", "₹1,250", "₹1,400", "5000 × 8 × 3 ÷ 100 = 1200."],
+  ["What is the compound interest on ₹10,000 at 10% per annum for 2 years, compounded annually?", "₹2,100", "₹2,000", "₹2,200", "₹2,310", "Amount = 10000 × 1.1 × 1.1 = 12100, so the interest is 2100."],
+  ["A can finish a piece of work in 12 days and B in 18 days. Working together, in how many days will they finish it?", "7.2 days", "7.5 days", "6.8 days", "8 days", "1/12 + 1/18 = 5/36, so the time is 36/5 = 7.2 days."],
+  ["A train 180 m long crosses a pole in 12 seconds. What is its speed?", "54 km/h", "48 km/h", "60 km/h", "45 km/h", "180 ÷ 12 = 15 m/s, and 15 × 18/5 = 54 km/h."],
+  ["A train 150 m long is running at 72 km/h. How long will it take to cross a platform 250 m long?", "20 seconds", "18 seconds", "22 seconds", "25 seconds", "72 km/h = 20 m/s. Distance = 150 + 250 = 400 m, so the time is 20 s."],
+  ["Two numbers are in the ratio 3 : 5 and their sum is 96. What is the larger number?", "60", "36", "54", "64", "8 parts = 96, so 1 part = 12 and the larger number is 5 × 12 = 60."],
+  ["What is the average of the first 20 natural numbers?", "10.5", "10", "11", "9.5", "Average = (n + 1) ÷ 2 = 21 ÷ 2 = 10.5."],
+  ["The average of 5 numbers is 28. When one number is removed, the average becomes 26. What is the removed number?", "36", "32", "34", "38", "5 × 28 − 4 × 26 = 140 − 104 = 36."],
+  ["What is the LCM of 12, 18 and 30?", "180", "90", "120", "360", "12 = 2²×3, 18 = 2×3², 30 = 2×3×5. LCM = 2²×3²×5 = 180."],
+  ["What is the HCF of 84 and 126?", "42", "21", "14", "63", "84 = 42 × 2 and 126 = 42 × 3."],
+  ["If x + 1/x = 5, what is the value of x² + 1/x²?", "23", "25", "27", "21", "(x + 1/x)² − 2 = 25 − 2 = 23."],
+  ["If a + b = 12 and ab = 35, what is the value of a² + b²?", "74", "109", "84", "64", "(a + b)² − 2ab = 144 − 70 = 74."],
+  ["What is the value of sin 30° + cos 60°?", "1", "1/2", "√3/2", "√3", "sin 30° = 1/2 and cos 60° = 1/2, so the sum is 1."],
+  ["If tan θ = 3/4 and θ is acute, what is sin θ?", "3/5", "4/5", "5/3", "3/4", "The sides are 3, 4 and 5, so sin θ = 3/5."],
+  ["The angles of a triangle are in the ratio 2 : 3 : 4. What is the largest angle?", "80°", "60°", "90°", "100°", "9 parts = 180°, so 1 part = 20° and the largest is 80°."],
+  ["What is the area of a circle of radius 14 cm? (Take π = 22/7)", "616 cm²", "588 cm²", "308 cm²", "88 cm²", "22/7 × 14 × 14 = 616."],
+  ["What is the volume of a cylinder of radius 7 cm and height 10 cm? (Take π = 22/7)", "1540 cm³", "1440 cm³", "770 cm³", "2156 cm³", "22/7 × 7 × 7 × 10 = 1540."],
+  ["An item bought for ₹400 is sold for ₹460. What is the profit percentage?", "15%", "12%", "13%", "18%", "Profit = 60, and 60 ÷ 400 × 100 = 15%."],
+  ["The cost price of 15 articles equals the selling price of 12 articles. What is the profit percentage?", "25%", "20%", "30%", "15%", "Profit % = (15 − 12) ÷ 12 × 100 = 25%."],
+  ["Find the value of 72 ÷ 8 × 3 − 5.", "22", "−2", "17", "32", "72 ÷ 8 = 9, 9 × 3 = 27, 27 − 5 = 22."],
+  ["The speed of a boat in still water is 15 km/h and the stream flows at 3 km/h. How long will the boat take to go 36 km downstream?", "2 hours", "2.4 hours", "3 hours", "1.5 hours", "Downstream speed = 18 km/h, and 36 ÷ 18 = 2 hours."],
+  ["Which digit should replace x so that the four-digit number 45x2 is divisible by 9?", "7", "5", "6", "8", "4 + 5 + 2 = 11, and 11 + 7 = 18 is divisible by 9."],
+  ["The output of a factory rose from 240 tonnes to 300 tonnes. What is the percentage increase?", "25%", "20%", "30%", "22.5%", "Increase = 60, and 60 ÷ 240 × 100 = 25%."],
+];

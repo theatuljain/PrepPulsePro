@@ -1,0 +1,64 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #13203f;
+  --color-muted: #56627d;
+  --color-line: #d9e0ec;
+  --color-mist: #f3f6fb;
+  --color-brand: #2456e6;
+  --color-brand-dark: #1a41b5;
+  --color-teal: #0a7f9e;
+  --color-pulse: #f4511e;
+  --color-pulse-dark: #c93c10;
+  /* Question states, matching the government computer based test */
+  --color-done: #1f8a3b;
+  --color-skip: #cf3a24;
+  --color-mark: #6b3fa8;
+}
+
+@theme inline {
+  --font-sans: var(--font-anek), var(--font-anek-hindi), sans-serif;
+}
+
+body {
+  background: #fff;
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-brand);
+  outline-offset: 2px;
+}
+
+button:not(:disabled),
+select,
+label:has(input) {
+  cursor: pointer;
+}
+
+dialog::backdrop {
+  background: rgb(19 32 63 / 0.55);
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex min-h-11 items-center justify-center rounded-md px-5 text-base font-semibold transition-colors disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply bg-brand text-white hover:bg-brand-dark;
+  }
+  .btn-plain {
+    @apply border border-line bg-white text-ink hover:border-ink;
+  }
+  .field {
+    @apply mt-1 block min-h-11 w-full rounded-md border border-[#8a96ad] bg-white px-3 text-base text-ink;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
