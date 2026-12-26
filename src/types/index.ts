@@ -9,7 +9,14 @@ export type PaperSection = {
   questions: Question[];
 };
 
+/** Which test screen a paper opens in. SSC exams use a screen of their own. */
+export type ExamScreen = "ssc" | "standard";
+
 export type PaperMeta = {
+  /** Missing in tests saved by an older version of the site. */
+  exam?: string;
+  stage?: string;
+  screen: ExamScreen;
   title: string;
   subtitle: string;
   minutes: number;
@@ -57,6 +64,23 @@ export type LiveExam = {
   minutes: number;
 };
 
+/** A finished practice test, kept so students can see a rank. */
+export type PracticeAttempt = {
+  id: string;
+  testId: string;
+  name: string;
+  score: number;
+  max: number;
+  submittedAt: number;
+};
+
+export type Ranking = {
+  participants: number;
+  /** Missing when the test was submitted late. */
+  rank?: number;
+  top: { name: string; score: number; max: number; rank: number; you: boolean }[];
+};
+
 export type Attempt = {
   id: string;
   liveId: string;
@@ -68,4 +92,35 @@ export type Attempt = {
   answers?: Record<string, number>;
   score?: number;
   max?: number;
+};
+
+export type ReportReason = "question" | "answer" | "solution" | "format";
+
+/** One row for each question and reason, so repeated reports only raise the count. */
+export type QuestionReport = {
+  questionId: string;
+  reason: ReportReason;
+  count: number;
+  /** The test it was last reported from. */
+  test: string;
+  lastAt: number;
+};
+
+/** A question the student saved, kept in the browser. */
+export type SavedQuestion = Question & {
+  exam: string;
+  stage: string;
+  test: TestRef;
+  source: string;
+  savedAt: number;
+};
+
+/** One finished test in the student's own report, kept in the browser. */
+export type TestRecord = Pick<Result, "score" | "max" | "correct" | "wrong" | "unattempted" | "sections"> & {
+  test: TestRef;
+  title: string;
+  exam: string;
+  stage: string;
+  usedMs: number;
+  at: number;
 };

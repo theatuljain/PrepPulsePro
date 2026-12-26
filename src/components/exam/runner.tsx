@@ -1,121 +1,27 @@
 "use client";
 
-import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { submitTest } from "@/app/actions";
+import { useState } from "react";
 import { formatClock } from "@/lib/time";
-import type { TestRef } from "@/types";
 import { Marker, statusLabel, type Status } from "./marker";
-import { statusOf, type Session } from "./session";
+import { PausedScreen } from "./paused-screen";
+import { QuestionTools } from "./question-tools";
+import { statusOf } from "./session";
+import { SubmitDialog } from "./submit-dialog";
+import { tally, useExam, type ExamProps } from "./use-exam";
 
 const legend: Status[] = ["answered", "skipped", "marked", "answered-marked", "unseen"];
 
-function tally(session: Session, ids: string[]) {
-  const counts: Record<Status, number> = {
-    answered: 0, skipped: 0, marked: 0, "answered-marked": 0, unseen: 0,
-  };
-  for (const id of ids) counts[statusOf(session, id)]++;
-  return counts;
-}
-
-export function Runner({
-  testRef,
-  session,
-  onChange,
-}: {
-  testRef: TestRef;
-  session: Session;
-  onChange: (next: Session | null) => void;
-}) {
-  const { paper } = session;
-  const flat = paper.paper.flatMap((s, section) => s.questions.map((q) => ({ q, section })));
-  const { q, section } = flat[session.current];
-  const last = session.current === flat.length - 1;
-
-  const [draft, setDraft] = useState<number | null>(session.answers[q.id] ?? null);
-  const [left, setLeft] = useState(() => session.deadline - Date.now());
+/** The general test screen, for exams other than SSC. */
+export function Runner(props: ExamProps) {
+  const { session } = props;
+  const exam = useExam(props);
+  const {
+    paper, flat, q, section, last, left, low, timeUp, draft, setDraft, unsaved, counts,
+    panel, setPanel, top, confirmBox, move, saveNext, markNext, clear, firstOf, paused, pause,
+  } = exam;
   const [large, setLarge] = useState(false);
-  const [panel, setPanel] = useState(false);
-  const [sending, setSending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const confirmBox = useRef<HTMLDialogElement>(null);
-  const autoSent = useRef(false);
-  const top = useRef<HTMLDivElement>(null);
 
-  async function submit() {
-    if (sending) return;
-    setSending(true);
-    setError(null);
-    try {
-      const res = await submitTest(testRef, session.answers, session.attemptId);
-      if (res.ok) {
-        window.scrollTo(0, 0);
-        onChange({ ...session, result: res.result });
-        return;
-      }
-      setError(res.error);
-    } catch {
-      setError("Your test was not submitted. Your answers are safe. Check your internet connection and try again.");
-    }
-    setSending(false);
-  }
-
-  const tick = useEffectEvent(() => {
-    const remaining = session.deadline - Date.now();
-    setLeft(remaining);
-    if (remaining <= 0 && !autoSent.current) {
-      autoSent.current = true;
-      if (!confirmBox.current?.open) confirmBox.current?.showModal();
-      void submit();
-    }
-  });
-
-  useEffect(() => {
-    const timer = setInterval(() => tick(), 500);
-    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => {
-      clearInterval(timer);
-      window.removeEventListener("beforeunload", warn);
-    };
-  }, []);
-
-  /** Applies a change to the current question and opens another one. */
-  function move(to: number, patch: Partial<Session> = {}) {
-    if (left <= 0) return;
-    const index = Math.min(Math.max(to, 0), flat.length - 1);
-    const nextId = flat[index].q.id;
-    const next = {
-      ...session,
-      ...patch,
-      current: index,
-      visited: { ...session.visited, [nextId]: true },
-    };
-    onChange(next);
-    setDraft(next.answers[nextId] ?? null);
-    setPanel(false);
-    top.current?.scrollTo(0, 0);
-  }
-
-  const withDraft = () =>
-    draft === null ? session.answers : { ...session.answers, [q.id]: draft };
-  const without = <T,>(record: Record<string, T>) =>
-    Object.fromEntries(Object.entries(record).filter(([id]) => id !== q.id)) as Record<string, T>;
-
-  const saveNext = () =>
-    move(session.current + 1, { answers: withDraft(), marked: without(session.marked) });
-  const markNext = () =>
-    move(session.current + 1, {
-      answers: withDraft(),
-      marked: { ...session.marked, [q.id]: true },
-    });
-  const clear = () =>
-    move(session.current, { answers: without(session.answers), marked: without(session.marked) });
-
-  const unsaved = draft !== null && draft !== session.answers[q.id];
-  const counts = tally(session, flat.map((f) => f.q.id));
-  const low = left < 5 * 60_000;
-  const firstOf = (i: number) => flat.findIndex((f) => f.section === i);
-  const timeUp = left <= 0;
+  if (paused) return <PausedScreen exam={exam} session={session} />;
 
   return (
     <div className="flex h-dvh flex-col bg-white">
@@ -134,6 +40,7 @@ export function Runner({
           >
             Full screen
           </button>
+          {pause && <button className="btn btn-plain px-3" disabled={timeUp} onClick={pause}>Pause</button>}
           <p
             role="timer"
             className={`rounded-md px-3 py-1 text-center ${low ? "bg-skip text-white" : "bg-ink text-white"}`}
@@ -191,23 +98,26 @@ export function Runner({
           </div>
 
           <div ref={top} className="flex-1 overflow-y-auto px-4 py-5 sm:px-6">
+            <div className="mb-4"><QuestionTools key={q.id} testRef={props.testRef} paper={paper} q={q} /></div>
             <fieldset key={q.id} disabled={timeUp} className={`max-w-3xl ${large ? "text-2xl" : "text-lg"}`}>
               <legend className="leading-relaxed whitespace-pre-line">{q.text}</legend>
               <div className="mt-5 space-y-2.5">
                 {q.options.map((option, i) => (
-                  <label
+                  // Only the circle selects an answer, so a stray click on the text does nothing.
+                  <div
                     key={option}
-                    className="flex items-center gap-4 rounded-md border border-line px-4 py-3 hover:border-ink has-checked:border-brand has-checked:bg-[#eaf3f1]"
+                    className="flex items-center gap-4 rounded-md border border-line px-4 py-3 has-checked:border-brand has-checked:bg-[#eaf3f1]"
                   >
                     <input
                       type="radio"
                       name={q.id}
+                      aria-label={option}
                       checked={draft === i}
                       onChange={() => setDraft(i)}
-                      className="size-5 shrink-0 accent-brand"
+                      className="size-6 shrink-0 cursor-pointer accent-brand lg:size-5"
                     />
-                    {option}
-                  </label>
+                    <span>{option}</span>
+                  </div>
                 ))}
               </div>
             </fieldset>
@@ -303,64 +213,7 @@ export function Runner({
         </aside>
       </div>
 
-      <dialog
-        ref={confirmBox}
-        aria-labelledby="submit-title"
-        onCancel={(e) => (sending || timeUp) && e.preventDefault()}
-        className="m-auto w-[min(42rem,94vw)] rounded-lg p-5 text-ink sm:p-7"
-      >
-        <h2 id="submit-title" className="text-2xl font-bold">
-          {timeUp ? "Time is up" : "Submit your test?"}
-        </h2>
-        <p className="mt-1 text-muted">
-          {timeUp
-            ? "Your saved answers are being submitted."
-            : `You have ${formatClock(left)} left. You cannot change answers after submitting.`}
-        </p>
-        {unsaved && !timeUp && (
-          <p className="mt-3 rounded-md bg-[#fff3e6] px-4 py-3">
-            Your choice on question {session.current + 1} is not saved, so it will not be marked.
-          </p>
-        )}
-        <div className="mt-4 overflow-x-auto">
-          <table className="w-full text-left">
-            <thead>
-              <tr className="border-b-2 border-ink">
-                <th className="py-2 pr-3">Subject</th>
-                <th className="px-2 py-2">Answered</th>
-                <th className="px-2 py-2">Skipped</th>
-                <th className="px-2 py-2">Marked</th>
-                <th className="py-2 pl-2">Not visited</th>
-              </tr>
-            </thead>
-            <tbody>
-              {paper.paper.map((s) => {
-                const c = tally(session, s.questions.map((x) => x.id));
-                return (
-                  <tr key={s.key} className="border-b border-line tabular-nums">
-                    <td className="py-2 pr-3">{s.name}</td>
-                    <td className="px-2">{c.answered + c["answered-marked"]}</td>
-                    <td className="px-2">{c.skipped}</td>
-                    <td className="px-2">{c.marked + c["answered-marked"]}</td>
-                    <td className="pl-2">{c.unseen}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-        {error && <p role="alert" className="mt-4 font-semibold text-skip">{error}</p>}
-        <div className="mt-6 flex flex-wrap justify-end gap-3">
-          {!timeUp && (
-            <button className="btn btn-plain" disabled={sending} onClick={() => confirmBox.current?.close()}>
-              Go back to the test
-            </button>
-          )}
-          <button className="btn btn-primary" disabled={sending} onClick={() => void submit()}>
-            {sending ? "Submitting…" : "Submit test"}
-          </button>
-        </div>
-      </dialog>
+      <SubmitDialog exam={exam} session={session} />
     </div>
   );
 }

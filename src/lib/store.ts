@@ -1,7 +1,7 @@
 import "server-only";
 import { promises as fs } from "node:fs";
 import path from "node:path";
-import type { Attempt, LiveExam } from "@/types";
+import type { Attempt, LiveExam, PracticeAttempt, QuestionReport } from "@/types";
 
 /**
  * Prototype storage: one JSON file on this computer.
@@ -11,9 +11,12 @@ type Db = {
   admin: { username: string; salt: string; hash: string; secret: string } | null;
   live: LiveExam[];
   attempts: Attempt[];
+  practice?: PracticeAttempt[];
+  reports?: QuestionReport[];
 };
 
-const file = path.join(process.cwd(), "data", "db.json");
+/** Set DATA_DIR to keep test data away from the real file. */
+const file = path.join(process.env.DATA_DIR ?? path.join(process.cwd(), "data"), "db.json");
 
 export async function readDb(): Promise<Db> {
   try {
@@ -23,6 +26,19 @@ export async function readDb(): Promise<Db> {
       return { admin: null, live: [], attempts: [] };
     }
     throw error;
+  }
+}
+
+/** Windows refuses to replace a file while another request reads it, so try again shortly. */
+async function replaceFile() {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await fs.rename(`${file}.tmp`, file);
+    } catch (error) {
+      const { code = "" } = error as NodeJS.ErrnoException;
+      if (attempt === 20 || !["EPERM", "EACCES", "EBUSY"].includes(code)) throw error;
+      await new Promise((done) => setTimeout(done, attempt * 5));
+    }
   }
 }
 
@@ -36,7 +52,7 @@ export function updateDb<T>(change: (db: Db) => T | Promise<T>): Promise<T> {
     const value = await change(db);
     await fs.mkdir(path.dirname(file), { recursive: true });
     await fs.writeFile(`${file}.tmp`, JSON.stringify(db, null, 2));
-    await fs.rename(`${file}.tmp`, file);
+    await replaceFile();
     return value;
   });
   shared.dbQueue = run.catch(() => undefined);

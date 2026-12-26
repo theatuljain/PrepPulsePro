@@ -46,6 +46,9 @@ const bank: Record<SubjectKey, BankQuestion[]> = {
   hindi: build("hindi", hindi),
 };
 
+export const findQuestion = (id: string) =>
+  Object.values(bank).flat().find((q) => q.id === id);
+
 /** Takes `count` questions starting at `offset`, wrapping around the bank. */
 export function pick(key: SubjectKey, count: number, offset: number) {
   const all = bank[key];

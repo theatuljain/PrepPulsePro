@@ -1,4 +1,4 @@
-import type { SubjectKey } from "@/types";
+import type { ExamScreen, SubjectKey } from "@/types";
 
 export const subjects: Record<SubjectKey, string> = {
   reasoning: "General Intelligence & Reasoning",
@@ -47,6 +47,7 @@ export type Exam = {
   slug: string;
   name: string;
   fullName: string;
+  screen: ExamScreen;
   posts: string;
   eligibility: string;
   /** Every step of the selection, in order. */
@@ -61,6 +62,7 @@ export const exams: Exam[] = [
     slug: "cgl",
     name: "SSC CGL",
     fullName: "Combined Graduate Level",
+    screen: "ssc",
     posts: "Income Tax Inspector, Assistant Section Officer, Auditor, Tax Assistant",
     eligibility: "Bachelor's degree",
     selection: ["Tier 1", "Tier 2", "Document verification"],
@@ -109,6 +111,7 @@ export const exams: Exam[] = [
     slug: "chsl",
     name: "SSC CHSL",
     fullName: "Combined Higher Secondary Level",
+    screen: "ssc",
     posts: "Lower Division Clerk, Junior Secretariat Assistant, Data Entry Operator",
     eligibility: "Class 12 pass",
     selection: ["Tier 1", "Tier 2 with typing or skill test", "Document verification"],
@@ -157,6 +160,7 @@ export const exams: Exam[] = [
     slug: "mts",
     name: "SSC MTS",
     fullName: "Multi Tasking Staff & Havaldar",
+    screen: "ssc",
     posts: "Multi Tasking Staff, Havaldar in CBIC and CBN",
     eligibility: "Class 10 pass",
     selection: ["Computer based exam (both sessions)", "Physical test, for Havaldar only", "Document verification"],
@@ -199,6 +203,7 @@ export const exams: Exam[] = [
     slug: "cpo",
     name: "SSC CPO",
     fullName: "Sub-Inspector in Delhi Police and CAPF",
+    screen: "ssc",
     posts: "Sub-Inspector in Delhi Police, BSF, CISF, CRPF, ITBP and SSB",
     eligibility: "Bachelor's degree",
     selection: ["Paper 1", "Physical tests", "Paper 2", "Medical exam and document verification"],
@@ -242,6 +247,7 @@ export const exams: Exam[] = [
     slug: "gd",
     name: "SSC GD",
     fullName: "Constable (General Duty)",
+    screen: "ssc",
     posts: "Constable in BSF, CISF, CRPF, ITBP, SSB, Assam Rifles and SSF",
     eligibility: "Class 10 pass",
     selection: ["Written exam", "Physical tests", "Medical exam and document verification"],

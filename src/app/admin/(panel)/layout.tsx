@@ -26,7 +26,7 @@ async function Panel({ children }: { children: React.ReactNode }) {
       <div className="flex flex-col gap-3 border-b border-line bg-mist p-3 md:w-60 md:shrink-0 md:gap-8 md:border-r md:border-b-0 md:p-4">
         <div className="flex items-center justify-between gap-3">
           <Link href="/admin">
-            <Image src="/images/logo.png" alt="PrepPulsePro admin" width={980} height={230} priority className="h-11 w-auto rounded-md md:h-12" />
+            <Image src="/images/preppulsepro-logo.png" alt="PrepPulsePro admin" width={900} height={311} priority className="h-12 w-auto md:h-16" />
           </Link>
           <Link href="/" className="flex min-h-11 items-center underline md:hidden">View site</Link>
         </div>

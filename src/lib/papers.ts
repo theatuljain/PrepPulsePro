@@ -8,6 +8,7 @@ import {
   SECTIONAL,
   sectionalSubjects,
   subjects,
+  type Exam,
   type Stage,
 } from "./exams";
 import { pick, type BankQuestion } from "./questions";
@@ -18,8 +19,9 @@ type FullPaper = {
 };
 
 function assemble(
+  exam: Exam,
   stage: Stage,
-  base: Omit<PaperMeta, "sections" | "marks" | "negative">,
+  base: Omit<PaperMeta, "exam" | "stage" | "screen" | "sections" | "marks" | "negative">,
   parts: { key: SubjectKey; count: number }[],
   offset: number,
 ): FullPaper {
@@ -31,6 +33,9 @@ function assemble(
   return {
     meta: {
       ...base,
+      exam: exam.slug,
+      stage: stage.slug,
+      screen: exam.screen,
       marks: stage.marks,
       negative: stage.negative,
       sections: sections.map((s) => ({ name: s.name, count: s.questions.length })),
@@ -49,24 +54,26 @@ export function practicePaper(id: string): FullPaper | null {
   if (!found || extra !== undefined) return null;
   const { exam, stage } = found;
   const subtitle = `${exam.name} ${stage.name} (${stage.official})`;
-  const backHref = `/ssc/${exam.slug}/${stage.slug}`;
+  const backHref = `/exams/ssc?exam=${exam.slug}&stage=${stage.slug}`;
 
   if (type === "full" && (value === "1" || value === "2")) {
     return assemble(
+      exam,
       stage,
-      { title: `Full mock test ${value}`, subtitle, minutes: stage.minutes, backHref: `${backHref}/mock/full` },
+      { title: `Full mock test ${value}`, subtitle, minutes: stage.minutes, backHref },
       fullParts(stage),
       (Number(value) - 1) * 7,
     );
   }
   if (type === "pyq" && pyqYears.includes(Number(value))) {
     return assemble(
+      exam,
       stage,
       {
-        title: `${value} paper practice`,
+        title: `${exam.name} ${value} style paper`,
         subtitle,
         minutes: stage.minutes,
-        backHref: `${backHref}/pyq`,
+        backHref,
         note: `Sample questions in the style of the ${value} exam. They are not the official SSC questions.`,
       },
       fullParts(stage),
@@ -77,8 +84,9 @@ export function practicePaper(id: string): FullPaper | null {
     const key = sectionalSubjects(stage).find((s) => s === value);
     if (!key) return null;
     return assemble(
+      exam,
       stage,
-      { title: `${subjects[key]} sectional test`, subtitle, minutes: SECTIONAL.minutes, backHref: `${backHref}/mock/sectional` },
+      { title: `${subjects[key]} sectional test`, subtitle, minutes: SECTIONAL.minutes, backHref },
       [{ key, count: SECTIONAL.questions }],
       0,
     );
@@ -105,6 +113,7 @@ export function livePaper(live: LiveExam): FullPaper | null {
   if (!found) return null;
   const { exam, stage } = found;
   return assemble(
+    exam,
     stage,
     {
       title: live.title,

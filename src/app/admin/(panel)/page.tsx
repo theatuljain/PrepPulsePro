@@ -5,7 +5,7 @@ import { currentTime, formatIst } from "@/lib/time";
 
 export default async function Dashboard() {
   await requireAdmin();
-  const { live, attempts } = await readDb();
+  const { live, attempts, reports = [] } = await readDb();
   const now = currentTime();
   const open = live.filter((l) => l.startAt <= now && now < l.endAt);
   const upcoming = live.filter((l) => now < l.startAt).sort((a, b) => a.startAt - b.startAt);
@@ -19,12 +19,13 @@ export default async function Dashboard() {
         <h1 className="text-3xl font-bold">Dashboard</h1>
         <Link href="/admin/live/new" className="btn btn-primary">Schedule live exam</Link>
       </div>
-      <dl className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <dl className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-5">
         {[
           ["Open now", open.length, "/admin/live"],
           ["Upcoming", upcoming.length, "/admin/live"],
           ["Writing now", attempts.filter((a) => !a.submittedAt && a.deadline > now).length, "/admin/results"],
           ["Tests submitted", submitted.length, "/admin/results"],
+          ["Questions reported", new Set(reports.map((r) => r.questionId)).size, "/admin/reports"],
         ].map(([label, value, href]) => (
           <div key={label} className="relative rounded-lg border border-line p-4 hover:border-brand">
             <dt><Link href={String(href)} className="after:absolute after:inset-0">{label}</Link></dt>

@@ -10,19 +10,15 @@ export const metadata: Metadata = { title: "Live exams" };
 
 export default function LivePage() {
   return (
-    <>
+    <div className="max-w-[104rem] px-4 py-5 sm:px-8 sm:py-8">
       <PageHead
-        crumbs={[["Home", "/"]]}
-        current="Live exams"
         title="Live exams"
         text="Everyone takes the same paper during a fixed time. Join while the exam is open, then see your rank."
       />
-      <div className="mx-auto max-w-7xl px-4 pt-2 pb-16 sm:px-6 lg:px-8">
       <Suspense fallback={<p className="mt-8">Loading live exams…</p>}>
         <Exams />
       </Suspense>
-      </div>
-    </>
+    </div>
   );
 }
 

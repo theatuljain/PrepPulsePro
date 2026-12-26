@@ -2,14 +2,16 @@
 
 import { randomUUID } from "node:crypto";
 import { grade, livePaper, practicePaper, publicPaper } from "@/lib/papers";
+import { findQuestion } from "@/lib/questions";
+import { reportReasons } from "@/lib/report-reasons";
 import { readDb, updateDb } from "@/lib/store";
-import type { Attempt, LiveExam, Paper, Result, TestRef } from "@/types";
+import type { Attempt, LiveExam, Paper, Ranking, ReportReason, Result, TestRef } from "@/types";
 
 type Fail = { ok: false; error: string };
 export type StartResponse =
   | { ok: true; paper: Paper; remaining: number; attemptId?: string }
   | Fail;
-export type SubmitResponse = { ok: true; result: Result } | Fail;
+export type SubmitResponse = { ok: true; result: Result; attemptId?: string } | Fail;
 
 const GRACE = 30_000;
 const fail = (error: string): Fail => ({ ok: false, error });
@@ -71,16 +73,70 @@ function liveResult(live: LiveExam, attempt: Attempt, attempts: Attempt[]): Resu
   };
 }
 
+/** Keeps the latest score of one student for ranking. A test still works if saving fails. */
+async function savePractice(testId: string, name: string, result: Result, attemptId?: string) {
+  try {
+    return await updateDb((db) => {
+      const rows = (db.practice ??= []);
+      const score = {
+        name: name.trim().slice(0, 60) || "Student",
+        score: result.score,
+        max: result.max,
+        submittedAt: Date.now(),
+      };
+      const old = rows.find((r) => r.id === attemptId && r.testId === testId);
+      if (old) {
+        Object.assign(old, score);
+        return old.id;
+      }
+      const id = randomUUID();
+      rows.push({ id, testId, ...score });
+      return id;
+    });
+  } catch {
+    return undefined;
+  }
+}
+
+/** The best scores of a test, and where this student stands. */
+export async function getRanking(ref: TestRef, attemptId?: string): Promise<Ranking> {
+  const db = await readDb();
+  const rows =
+    ref.kind === "practice"
+      ? (db.practice ?? []).filter((r) => r.testId === ref.id)
+      : db.attempts
+          .filter((a) => a.liveId === ref.id && a.submittedAt && !a.late)
+          .map((a) => ({ id: a.id, name: a.name, score: a.score ?? 0, max: a.max ?? 0, submittedAt: a.submittedAt! }));
+  const sorted = rows.toSorted((x, y) => y.score - x.score || x.submittedAt - y.submittedAt);
+  // Equal scores share a rank.
+  const rankOf = (score: number) => sorted.findIndex((r) => r.score === score) + 1;
+  const mine = sorted.find((r) => r.id === attemptId);
+  return {
+    participants: sorted.length,
+    rank: mine && rankOf(mine.score),
+    top: sorted.slice(0, 10).map((r) => ({
+      name: r.name,
+      score: r.score,
+      max: r.max,
+      rank: rankOf(r.score),
+      you: r.id === attemptId,
+    })),
+  };
+}
+
 export async function submitTest(
   ref: TestRef,
   answers: Record<string, number>,
   attemptId?: string,
+  name = "",
 ): Promise<SubmitResponse> {
   const clean = cleanAnswers(answers);
   if (ref.kind === "practice") {
     const paper = practicePaper(String(ref.id));
     if (!paper) return fail("This test does not exist.");
-    return { ok: true, result: grade(paper, clean, true) };
+    const result = grade(paper, clean, true);
+    const saved = await savePractice(ref.id, String(name), result, attemptId);
+    return { ok: true, result, attemptId: saved };
   }
   return updateDb((db): SubmitResponse => {
     const live = db.live.find((l) => l.id === ref.id);
@@ -110,4 +166,38 @@ export async function refreshLiveResult(
   const attempt = db.attempts.find((a) => a.id === attemptId && a.liveId === liveId);
   if (!live || !attempt?.submittedAt) return fail("This result is no longer available.");
   return { ok: true, result: liveResult(live, attempt, db.attempts) };
+}
+
+/** Sends a problem with a question to the admin. */
+export async function reportQuestion(
+  ref: TestRef,
+  questionId: string,
+  reason: ReportReason,
+): Promise<{ ok: true } | Fail> {
+  if (!Object.hasOwn(reportReasons, reason) || !findQuestion(questionId)) return fail("This question does not exist.");
+  return updateDb((db): { ok: true } | Fail => {
+    const live = db.live.find((l) => l.id === ref.id);
+    const paper = ref.kind === "practice" ? practicePaper(String(ref.id)) : live && livePaper(live);
+    if (!paper) return fail("This test was removed.");
+    const rows = (db.reports ??= []);
+    const latest = { test: `${paper.meta.title}, ${paper.meta.subtitle}`, lastAt: Date.now() };
+    const old = rows.find((r) => r.questionId === questionId && r.reason === reason);
+    if (old) Object.assign(old, latest, { count: old.count + 1 });
+    else rows.push({ questionId, reason, count: 1, ...latest });
+    return { ok: true };
+  });
+}
+
+/** The answer of a saved question. Live exam answers stay hidden until the exam closes. */
+export async function getSolution(
+  ref: TestRef,
+  questionId: string,
+): Promise<{ ok: true; answer: number; explanation: string } | Fail> {
+  const question = findQuestion(questionId);
+  if (!question) return fail("This question was removed.");
+  if (ref.kind === "live") {
+    const live = (await readDb()).live.find((l) => l.id === ref.id);
+    if (live && Date.now() < live.endAt) return fail("The answer opens after the live exam closes for everyone.");
+  }
+  return { ok: true, answer: question.answer, explanation: question.explanation };
 }

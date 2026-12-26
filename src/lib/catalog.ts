@@ -1,4 +1,4 @@
-import { exams, FULL_SETS, pyqYears, SECTIONAL, subjects, testCount, topics } from "./exams";
+import { exams, subjects, testCount, topics } from "./exams";
 
 export const categories = [
   "SSC",
@@ -11,6 +11,26 @@ export const categories = [
   "Police",
 ];
 
+const slugs: Record<string, string> = { Railways: "railway", "State Govt": "state-govt" };
+
+export const categorySlug = (name: string) => slugs[name] ?? name.toLowerCase();
+export const categoryHref = (name: string) => `/exams/${categorySlug(name)}`;
+/** Always asks for the exam, even when this browser remembers one. */
+export const chooseHref = (name: string) => `${categoryHref(name)}${name === "SSC" ? "?choose=1" : ""}`;
+
+export const categoryAbout: Record<string, string> = {
+  SSC: "Staff Selection Commission exams for central government posts",
+  Railways: "Railway Recruitment Board exams",
+  Banking: "Officer and clerk exams for public sector banks",
+  UPSC: "Civil Services exam for IAS, IPS and other services",
+  Teaching: "Eligibility tests for school teachers",
+  Defence: "Officer entry to the Army, Navy and Air Force",
+  "State Govt": "Exams for state government posts",
+  Police: "Constable recruitment for state police",
+};
+
+export const findCategory = (slug: string) => categories.find((name) => categorySlug(name) === slug);
+
 export type CatalogItem = {
   id: string;
   name: string;
@@ -21,61 +41,37 @@ export type CatalogItem = {
   stages: string;
   /** Tests a student can take today. 0 means the exam is coming soon. */
   tests: number;
-  href?: string;
-  samples: { name: string; info: string; href: string }[];
+  href: string;
   /** Rows are subject, questions, marks. */
   patterns: { name: string; rows: [string, string, string][] }[];
   topics: [string, string][];
 };
 
-const ready: CatalogItem[] = exams.map((exam) => {
-  const first = exam.stages[0];
-  const base = `${exam.slug}.${first.slug}`;
-  const subject = first.subjects[0];
-  const year = pyqYears[pyqYears.length - 1];
-  return {
-    id: exam.slug,
-    name: exam.name,
-    body: "Staff Selection Commission",
-    category: "SSC",
-    tagline: `${exam.fullName}. Posts: ${exam.posts}.`,
-    eligibility: exam.eligibility,
-    stages: exam.stages.map((s) => s.name).join(" + "),
-    tests: testCount(exam),
-    href: `/ssc/${exam.slug}`,
-    samples: [
-      {
-        name: subjects[subject],
-        info: `${SECTIONAL.questions} questions, ${SECTIONAL.minutes} minutes`,
-        href: `/test/${base}.sectional.${subject}`,
-      },
-      {
-        name: `Full mock test ${FULL_SETS[0]}`,
-        info: `All subjects, ${first.minutes} minutes`,
-        href: `/test/${base}.full.${FULL_SETS[0]}`,
-      },
-      {
-        name: `${year} style paper`,
-        info: `All subjects, ${first.minutes} minutes`,
-        href: `/test/${base}.pyq.${year}`,
-      },
-    ],
-    patterns: exam.stages.map((s) => ({
-      name: `${s.name} (${s.official})`,
-      rows: s.pattern.map((r) => [
-        r.qualifying ? `${r.part} (qualifying)` : r.part,
-        r.questions,
-        r.marks || "–",
-      ]),
-    })),
-    topics: [...new Set(exam.stages.flatMap((s) => s.subjects))].map((key) => [
-      subjects[key],
-      topics[key].join(", "),
+const ready: CatalogItem[] = exams.map((exam) => ({
+  id: exam.slug,
+  name: exam.name,
+  body: "Staff Selection Commission",
+  category: "SSC",
+  tagline: `${exam.fullName}. Posts: ${exam.posts}.`,
+  eligibility: exam.eligibility,
+  stages: exam.stages.map((s) => s.name).join(" + "),
+  tests: testCount(exam),
+  href: `/exams/ssc?exam=${exam.slug}`,
+  patterns: exam.stages.map((s) => ({
+    name: `${s.name} (${s.official})`,
+    rows: s.pattern.map((r) => [
+      r.qualifying ? `${r.part} (qualifying)` : r.part,
+      r.questions,
+      r.marks || "–",
     ]),
-  };
-});
+  })),
+  topics: [...new Set(exam.stages.flatMap((s) => s.subjects))].map((key) => [
+    subjects[key],
+    topics[key].join(", "),
+  ]),
+}));
 
-type Soon = Omit<CatalogItem, "tests" | "href" | "samples" | "patterns"> & {
+type Soon = Omit<CatalogItem, "tests" | "href" | "patterns"> & {
   paper: string;
   rows: [string, number, number][];
 };
@@ -283,12 +279,10 @@ export const catalog: CatalogItem[] = [
   ...soon.map(({ paper, rows, ...item }) => ({
     ...item,
     tests: 0,
-    samples: [],
+    href: `${categoryHref(item.category)}?exam=${item.id}`,
     patterns: [
       { name: paper, rows: rows.map(([a, b, c]): [string, string, string] => [a, `${b}`, `${c}`]) },
     ],
   })),
 ];
 
-export const readyExams = ready.length;
-export const readyTests = ready.reduce((n, e) => n + e.tests, 0);

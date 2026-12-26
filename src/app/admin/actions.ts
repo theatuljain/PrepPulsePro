@@ -115,6 +115,15 @@ export async function saveLive(_: FormState, form: FormData): Promise<FormState>
   redirect("/admin/live");
 }
 
+export async function solveReport(form: FormData) {
+  await requireAdmin();
+  const id = text(form, "id");
+  await updateDb((db) => {
+    db.reports = db.reports?.filter((r) => r.questionId !== id);
+  });
+  redirect("/admin/reports");
+}
+
 export async function deleteLive(form: FormData) {
   await requireAdmin();
   const id = text(form, "id");

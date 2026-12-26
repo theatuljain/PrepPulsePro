@@ -1,76 +1,64 @@
 import Image from "next/image";
 import Link from "next/link";
-import { exams } from "@/lib/exams";
+import { categories, chooseHref } from "@/lib/catalog";
 
-const columns: { title: string; links: [string, string][] }[] = [
-  { title: "SSC exams", links: exams.map((e) => [e.name, `/ssc/${e.slug}`]) },
+const notice = "Not connected with the Staff Selection Commission. Official notices are on ssc.gov.in.";
+
+const groups: { title: string; links: [string, string][] }[] = [
+  { title: "Exams", links: categories.map((name) => [name, chooseHref(name)]) },
   {
     title: "Practice",
-    links: [["All exams", "/exams"], ["SSC mock tests", "/ssc"], ["Live exams", "/live"]],
-  },
-  {
-    title: "Help",
-    links: [["Common questions", "/#questions"], ["CGL exam guidelines", "/ssc/cgl"]],
+    links: [["Live exams", "/live"], ["Free mock", "/free-mock"], ["Current affairs", "/current-affairs"]],
   },
 ];
 
+/** Full footer, for the home page. */
 export function SiteFooter() {
   return (
-    <footer className="dots text-white">
-      {/* The pulse line from the logo, running the full width of the page */}
-      <svg aria-hidden viewBox="0 0 1200 60" className="block h-10 w-full sm:h-14" preserveAspectRatio="none">
-        <defs>
-          <linearGradient id="pulse" x1="0" x2="1200" y1="0" y2="0" gradientUnits="userSpaceOnUse">
-            <stop offset="0" stopColor="#f59e0b" />
-            <stop offset="0.5" stopColor="#f2844a" />
-            <stop offset="1" stopColor="#e85d3f" />
-          </linearGradient>
-        </defs>
-        <path
-          d="M0 34H520L534 22L548 42L566 6L586 56L602 24L614 34H1200"
-          fill="none"
-          stroke="url(#pulse)"
-          strokeWidth="3"
-          strokeLinejoin="round"
-          vectorEffect="non-scaling-stroke"
-        />
-      </svg>
-      <div className="mx-auto grid max-w-7xl gap-10 px-4 pt-6 pb-12 sm:px-6 lg:px-8 md:grid-cols-[1.8fr_1fr_1fr_1fr]">
-        <div>
-          <Link href="/" className="inline-flex items-center gap-3">
-            <span className="rounded-lg bg-white p-1.5">
-              <Image src="/images/logo-mark.png" alt="" width={306} height={230} className="h-10 w-auto" />
-            </span>
-            <span className="text-2xl font-bold">PrepPulsePro</span>
-          </Link>
-          <p className="mt-4 max-w-xs leading-relaxed text-[#c4d8d3]">
-            Mock tests for government exams, on a screen that feels like exam day.
-          </p>
-          <Link href="/ssc" className="btn mt-5 btn-pulse">
-            Start a mock test
-          </Link>
+    <footer className="bg-ink text-white">
+      <div className="mx-auto max-w-7xl px-4 sm:px-8">
+        <div className="flex flex-col gap-8 py-10 lg:flex-row lg:justify-between lg:gap-16">
+          <div className="shrink-0">
+            <Link href="/" className="inline-flex items-center gap-3">
+              <span className="rounded-lg bg-white p-1.5">
+                <Image src="/images/preppulsepro-mark.png" alt="" width={256} height={240} className="h-10 w-auto" />
+              </span>
+              <span className="font-heading text-2xl font-bold">PrepPulsePro</span>
+            </Link>
+            <p className="mt-3 max-w-xs text-[#c4d8d3]">Free mock tests for government exams.</p>
+          </div>
+          <div className="space-y-5 lg:space-y-3">
+            {groups.map(({ title, links }) => (
+              <nav key={title} aria-label={title} className="gap-6 sm:flex">
+                <h2 className="w-20 shrink-0 font-bold sm:py-1.5">{title}</h2>
+                <ul className="flex flex-wrap gap-x-6">
+                  {links.map(([label, href]) => (
+                    <li key={label}>
+                      <Link href={href} className="inline-block py-1.5 text-[#c4d8d3] underline-offset-4 hover:text-white hover:underline">
+                        {label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            ))}
+          </div>
         </div>
-        {columns.map((c) => (
-          <nav key={c.title} aria-label={c.title}>
-            <h2 className="text-lg font-bold">{c.title}</h2>
-            <ul className="mt-2">
-              {c.links.map(([label, href]) => (
-                <li key={label}>
-                  <Link href={href} className="inline-block py-1.5 text-[#c4d8d3] underline-offset-4 hover:text-white hover:underline">
-                    {label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        ))}
-      </div>
-      <div className="border-t border-white/15">
-        <div className="mx-auto flex max-w-7xl flex-wrap justify-between gap-x-8 gap-y-2 px-4 py-5 text-sm text-[#c4d8d3] sm:px-6 lg:px-8">
+        <div className="flex flex-wrap justify-between gap-x-8 gap-y-1 border-t border-white/15 py-4 text-sm text-[#c4d8d3]">
           <p>© 2026 PrepPulsePro</p>
-          <p>Not connected with the Staff Selection Commission. Official notices are on ssc.gov.in.</p>
+          <p>{notice}</p>
         </div>
       </div>
+    </footer>
+  );
+}
+
+/** One line, for the pages with the sidebar. */
+export function SlimFooter() {
+  return (
+    <footer className="mt-6 flex flex-wrap justify-between gap-x-8 gap-y-1 border-t border-line px-4 py-4 text-sm text-muted sm:px-8">
+      <p>© 2026 PrepPulsePro</p>
+      <p>{notice}</p>
     </footer>
   );
 }

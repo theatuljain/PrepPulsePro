@@ -1,12 +1,15 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { startTest } from "@/app/actions";
-import type { PaperMeta, TestRef } from "@/types";
+import type { PaperMeta, Result, TestRef } from "@/types";
 import { Instructions, type Schedule } from "./instructions";
-import { ResultView } from "./result-view";
 import { Runner } from "./runner";
-import { loadSession, saveSession, type Session } from "./session";
+import { changeStored } from "../stored";
+import { loadSession, num, pathFor, placeOf, saveSession, type Session } from "./session";
+import { SscRunner } from "./ssc-runner";
 
 type Props = { testRef: TestRef; meta: PaperMeta; schedule?: Schedule };
 
@@ -18,12 +21,36 @@ export function TestRoom(props: Props) {
   return inBrowser ? <Room {...props} /> : <p className="p-8 text-lg">Opening the test…</p>;
 }
 
+/** Every attempt is kept for My reports, also when the same test is taken again. */
+function addToHistory(test: TestRef, { paper, deadline, totalMs }: Session, result: Result) {
+  const { score, max, correct, wrong, unattempted, sections } = result;
+  const total = totalMs ?? paper.minutes * 60_000;
+  const at = Date.now();
+  const record = {
+    test, title: paper.title, ...placeOf(test, paper),
+    score, max, correct, wrong, unattempted, sections,
+    usedMs: Math.min(Math.max(total - (deadline - at), 0), total), at,
+  };
+  changeStored("ppp:history", (list) => [record, ...list].slice(0, 300));
+}
+
 function Room({ testRef, meta, schedule }: Props) {
+  const router = useRouter();
   const [session, setSession] = useState<Session | null>(() => loadSession(testRef));
+  const [leaving, setLeaving] = useState(false);
+  const result = session?.result;
+
+  // Next can bring this page back from memory when the student returns to it.
+  useEffect(() => () => setLeaving(false), []);
 
   const update = (next: Session | null) => {
+    if (next?.result && !result) addToHistory(testRef, next, next.result);
     saveSession(testRef, next);
     setSession(next);
+    if (next?.result) {
+      setLeaving(true);
+      router.replace(pathFor("analysis", testRef));
+    }
   };
 
   async function begin(name: string) {
@@ -32,9 +59,11 @@ function Room({ testRef, meta, schedule }: Props) {
     const first = res.paper.paper[0].questions[0].id;
     update({
       name,
-      attemptId: res.attemptId,
+      // Keeping the id replaces the old score of this student in the ranking.
+      attemptId: res.attemptId ?? session?.attemptId,
       paper: res.paper,
       deadline: Date.now() + res.remaining,
+      totalMs: res.remaining,
       current: 0,
       answers: {},
       marked: {},
@@ -43,9 +72,29 @@ function Room({ testRef, meta, schedule }: Props) {
     return null;
   }
 
-  if (!session) return <Instructions meta={meta} schedule={schedule} onBegin={begin} />;
-  if (session.result) {
-    return <ResultView testRef={testRef} session={session} onChange={update} />;
+  if (leaving) return <p role="status" className="p-8 text-lg">Opening your result…</p>;
+  if (session && !result) {
+    const Screen = session.paper.screen === "ssc" ? SscRunner : Runner;
+    return <Screen testRef={testRef} session={session} onChange={update} />;
   }
-  return <Runner testRef={testRef} session={session} onChange={update} />;
+  return (
+    <Instructions
+      meta={meta}
+      schedule={schedule}
+      onBegin={begin}
+      initialName={session?.name}
+      last={
+        result && (
+          <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl bg-mist px-4 py-3">
+            <p className="flex-1">
+              Last time you scored <strong>{num(result.score)} out of {num(result.max)}</strong>. A new
+              attempt replaces it.
+            </p>
+            <Link href={pathFor("solutions", testRef)} className="font-semibold underline underline-offset-4">Solutions</Link>
+            <Link href={pathFor("analysis", testRef)} className="font-semibold underline underline-offset-4">Analysis</Link>
+          </div>
+        )
+      }
+    />
+  );
 }

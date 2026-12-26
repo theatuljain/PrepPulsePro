@@ -6,6 +6,13 @@ const nextConfig: NextConfig = {
   devIndicators: false,
   cacheComponents: true,
   partialPrefetching: true,
+  // Old addresses from before each exam category had its own section.
+  redirects: async () => [
+    { source: "/ssc/:exam/:rest*", destination: "/exams/ssc?exam=:exam", permanent: false },
+    { source: "/favicon.ico", destination: "/icon.png", permanent: false },
+    { source: "/ssc", destination: "/exams/ssc", permanent: false },
+    { source: "/exams/railways", destination: "/exams/railway", permanent: false },
+  ],
   turbopack: {
     rules: {
       "*.css": {

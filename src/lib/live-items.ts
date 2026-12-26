@@ -11,6 +11,8 @@ export async function liveItems() {
       ? [{
           id: l.id,
           title: l.title,
+          exam: l.exam,
+          stage: l.stage,
           subtitle: paper.meta.subtitle,
           startAt: l.startAt,
           endAt: l.endAt,

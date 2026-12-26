@@ -6,6 +6,7 @@ import { formatIst, formatWait } from "@/lib/time";
 import type { PaperMeta } from "@/types";
 import { useNow } from "../use-now";
 import { Marker, type Status } from "./marker";
+import { SscMark } from "./ssc-mark";
 
 export type Schedule = { startAt: number; endAt: number; now: number };
 
@@ -20,19 +21,25 @@ const states: [Status, string][] = [
 export function Instructions({
   meta,
   schedule,
+  last,
+  initialName = "",
   onBegin,
 }: {
   meta: PaperMeta;
   schedule?: Schedule;
+  /** Shown when this test was already taken in this browser. */
+  last?: React.ReactNode;
+  initialName?: string;
   onBegin: (name: string) => Promise<string | null>;
 }) {
-  const [name, setName] = useState("");
+  const [name, setName] = useState(initialName);
   const [agreed, setAgreed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const now = useNow(schedule?.now ?? 0);
   const waiting = schedule ? now < schedule.startAt : false;
   const closed = schedule ? now >= schedule.endAt : false;
+  const ssc = meta.screen === "ssc";
   const total = meta.sections.reduce((t, s) => t + s.count, 0);
 
   function submit(event: React.FormEvent) {
@@ -55,6 +62,7 @@ export function Instructions({
       </Link>
       <h1 className="mt-5 text-3xl font-bold sm:text-4xl">{meta.title}</h1>
       <p className="mt-1 text-lg text-muted">{meta.subtitle}</p>
+      {last}
       {meta.note && <p className="mt-4 rounded-md bg-[#fff3e6] px-4 py-3">{meta.note}</p>}
 
       <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 border-y border-line py-5 sm:grid-cols-4">
@@ -73,17 +81,24 @@ export function Instructions({
 
       <h2 className="mt-8 text-2xl font-bold">Read before you start</h2>
       <ol className="mt-3 list-decimal space-y-2 pl-6 text-lg leading-relaxed">
-        <li>The clock starts when you press the start button. It does not stop if you close the page.</li>
+        <li>
+          The clock starts when you press the start button. It does not stop if you close the page.{" "}
+          {schedule ? "A live exam cannot be paused." : <>Press <strong>Pause</strong> first if you need a break.</>}
+        </li>
         <li>The test is submitted by itself when the time ends.</li>
         <li>
-          Choose an option, then press <strong>Save and next</strong>. An option you choose but do
-          not save is not marked.
+          Click the circle beside an option, then press <strong>{ssc ? "Save & Next" : "Save and next"}</strong>.
+          An answer you do not save is not marked.
         </li>
         <li>
-          Press <strong>Skip</strong> to move on without answering, or{" "}
-          <strong>Mark for review and next</strong> to return to a question later.
+          {ssc ? "Use the number panel" : <>Press <strong>Skip</strong></>} to move on without answering, or press{" "}
+          <strong>{ssc ? "Mark for Review" : "Mark for review and next"}</strong> to return to a question later.
         </li>
         <li>Use the question panel to open any question. You can change a saved answer until you submit.</li>
+        <li>
+          <strong>Save question</strong> keeps a question for later in Saved questions. It does not save your
+          answer. Use <strong>Report</strong> to tell us about a mistake.
+        </li>
         {schedule && (
           <li>
             This exam is open from {formatIst(schedule.startAt)} to {formatIst(schedule.endAt)}. If
@@ -94,10 +109,14 @@ export function Instructions({
 
       <h2 className="mt-8 text-2xl font-bold">Question panel</h2>
       <ul className="mt-3 space-y-3">
-        {states.map(([status, text]) => (
+        {(ssc ? states.filter(([status]) => status !== "skipped") : states).map(([status, text]) => (
           <li key={status} className="flex items-center gap-4">
-            <Marker status={status} className="size-9">1</Marker>
-            <span>{text}</span>
+            {ssc ? (
+              <span className="w-9"><SscMark status={status}>1</SscMark></span>
+            ) : (
+              <Marker status={status} className="size-9">1</Marker>
+            )}
+            <span>{ssc && status === "unseen" ? "You have not answered this question." : text}</span>
           </li>
         ))}
       </ul>
@@ -126,6 +145,7 @@ export function Instructions({
               onChange={(e) => setName(e.target.value)}
               className="field font-normal"
             />
+            <span className="mt-1 block text-sm font-normal text-muted">Shown to others in the ranking of this test.</span>
           </label>
           <label className="mt-5 flex items-start gap-3">
             <input

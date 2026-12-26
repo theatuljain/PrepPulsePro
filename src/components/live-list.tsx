@@ -5,7 +5,15 @@ import type { LiveItem } from "@/lib/live-items";
 import { formatIst, formatWait } from "@/lib/time";
 import { useNow } from "./use-now";
 
-export function LiveList({ exams, now: serverNow }: { exams: LiveItem[]; now: number }) {
+export function LiveList({
+  exams,
+  now: serverNow,
+  emptyText = "No live exam is scheduled yet",
+}: {
+  exams: LiveItem[];
+  now: number;
+  emptyText?: string;
+}) {
   const now = useNow(serverNow);
   const groups = [
     {
@@ -24,19 +32,19 @@ export function LiveList({ exams, now: serverNow }: { exams: LiveItem[]; now: nu
 
   if (groups.length === 0) {
     return (
-      <div className="mt-8 rounded-2xl border border-line bg-white p-8">
-        <h2 className="text-xl font-bold">No live exam is scheduled yet</h2>
-        <p className="mt-2 text-muted">Take a full mock test while you wait for the next one.</p>
-        <Link href="/ssc" className="btn btn-primary mt-5">
-          Choose your SSC exam
+      <div className="mt-4 rounded-2xl border border-line bg-white p-8">
+        <h2 className="text-xl font-bold">{emptyText}</h2>
+        <p className="mt-2 text-muted">Take a free mock test while you wait for the next one.</p>
+        <Link href="/free-mock" className="btn btn-primary mt-5">
+          See free mock tests
         </Link>
       </div>
     );
   }
 
   return groups.map((group) => (
-    <section key={group.title} className="mt-10">
-      <h2 className="text-2xl font-bold">{group.title}</h2>
+    <section key={group.title} className="mt-6">
+      <h2 className="text-xl font-bold">{group.title}</h2>
       <ul className="mt-3 space-y-4">
         {group.items.map((e) => {
           const open = e.startAt <= now && now < e.endAt;
