@@ -1,8 +1,10 @@
 "use client";
 
+import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { formatIst, formatWait } from "@/lib/time";
+import { markText } from "@/lib/exams";
 import type { PaperMeta } from "@/types";
 import { useNow } from "../use-now";
 import { Marker, type Status } from "./marker";
@@ -39,6 +41,9 @@ export function Instructions({
   const now = useNow(schedule?.now ?? 0);
   const waiting = schedule ? now < schedule.startAt : false;
   const closed = schedule ? now >= schedule.endAt : false;
+  const standard = meta.screen === "standard";
+  const save = standard ? "Save and next" : "Save & Next";
+  const mark = { ssc: "Mark for Review", standard: "Mark for review and next", bank: "Mark for Review & Next", rail: "Mark for Review & Next" }[meta.screen];
   const ssc = meta.screen === "ssc";
   const total = meta.sections.reduce((t, s) => t + s.count, 0);
 
@@ -57,7 +62,8 @@ export function Instructions({
 
   return (
     <main className="mx-auto w-full max-w-4xl px-4 py-8 sm:px-6">
-      <Link href={meta.backHref} className="text-muted underline underline-offset-4 hover:text-brand">
+      <Link href={meta.backHref} className="btn btn-plain gap-2 px-4">
+        <ArrowLeft aria-hidden className="size-5" />
         Leave this page
       </Link>
       <h1 className="mt-5 text-3xl font-bold sm:text-4xl">{meta.title}</h1>
@@ -69,8 +75,8 @@ export function Instructions({
         {[
           ["Questions", total],
           ["Time", `${meta.minutes} minutes`],
-          ["Correct answer", `+${meta.marks}`],
-          ["Wrong answer", meta.negative ? `−${meta.negative}` : "No deduction"],
+          ["Correct answer", `+${markText(meta.marks)}`],
+          ["Wrong answer", meta.negative ? `−${markText(meta.negative)}` : "No deduction"],
         ].map(([label, value]) => (
           <div key={label}>
             <dt className="text-muted">{label}</dt>
@@ -86,15 +92,21 @@ export function Instructions({
           {schedule ? "A live exam cannot be paused." : <>Press <strong>Pause</strong> first if you need a break.</>}
         </li>
         <li>The test is submitted by itself when the time ends.</li>
+        {meta.sectionMinutes && (
+          <li>
+            Each section has <strong>{meta.sectionMinutes} minutes</strong>. The next one opens when that time ends, or
+            when you press <strong>Submit section</strong>. You cannot return to an earlier section.
+          </li>
+        )}
         <li>
-          Click the circle beside an option, then press <strong>{ssc ? "Save & Next" : "Save and next"}</strong>.
+          Click the circle beside an option, then press <strong>{save}</strong>.
           An answer you do not save is not marked.
         </li>
         <li>
-          {ssc ? "Use the number panel" : <>Press <strong>Skip</strong></>} to move on without answering, or press{" "}
-          <strong>{ssc ? "Mark for Review" : "Mark for review and next"}</strong> to return to a question later.
+          {standard ? <>Press <strong>Skip</strong></> : "Use the question numbers"} to move on without answering, or press{" "}
+          <strong>{mark}</strong> to return to a question later.
         </li>
-        <li>Use the question panel to open any question. You can change a saved answer until you submit.</li>
+        <li>Press <strong>Previous</strong> to go back one question, or use the question panel to open any question. You can change a saved answer until you submit.</li>
         <li>
           <strong>Save question</strong> keeps a question for later in Saved questions. It does not save your
           answer. Use <strong>Report</strong> to tell us about a mistake.
@@ -114,7 +126,7 @@ export function Instructions({
             {ssc ? (
               <span className="w-9"><SscMark status={status}>1</SscMark></span>
             ) : (
-              <Marker status={status} className="size-9">1</Marker>
+              <Marker status={status} plum={!standard} className="size-9">1</Marker>
             )}
             <span>{ssc && status === "unseen" ? "You have not answered this question." : text}</span>
           </li>
@@ -158,7 +170,7 @@ export function Instructions({
             I have read the instructions and I am ready to begin.
           </label>
           {error && <p role="alert" className="mt-4 font-semibold text-skip">{error}</p>}
-          <button className="btn btn-primary mt-5" disabled={pending || waiting || !agreed || !name.trim()}>
+          <button className="btn mt-5 bg-go text-white hover:bg-go-dark disabled:opacity-65" disabled={pending || waiting || !agreed || !name.trim()}>
             {waiting && schedule
               ? `Starts in ${formatWait(schedule.startAt - now)}`
               : pending

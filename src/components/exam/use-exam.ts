@@ -25,10 +25,23 @@ export function useExam({ testRef, session, onChange }: ExamProps) {
   const { paper } = session;
   const flat = paper.paper.flatMap((s, section) => s.questions.map((q) => ({ q, section })));
   const { q, section } = flat[session.current];
-  const last = session.current === flat.length - 1;
 
   const [draft, setDraft] = useState<number | null>(session.answers[q.id] ?? null);
   const [left, setLeft] = useState(() => session.pausedLeft ?? session.deadline - Date.now());
+
+  // In a sectional paper only one section is open, chosen by the time that has passed.
+  const sectionMs = (paper.sectionMinutes ?? 0) * 60_000;
+  const timed = sectionMs > 0;
+  const lastSection = paper.paper.length - 1;
+  const openSection = (remaining: number) =>
+    Math.min(Math.max(Math.floor((sectionMs * paper.paper.length - remaining) / sectionMs), 0), lastSection);
+  const firstOf = (i: number) => flat.findIndex((f) => f.section === i);
+  const from = timed ? firstOf(section) : 0;
+  const to = timed ? from + paper.paper[section].questions.length - 1 : flat.length - 1;
+  const first = session.current === from;
+  const last = session.current === to;
+  const clock = timed ? Math.min(Math.max(left - (lastSection - section) * sectionMs, 0), sectionMs) : left;
+
   const paused = session.pausedLeft !== undefined;
   const [panel, setPanel] = useState(false);
   const [sending, setSending] = useState(false);
@@ -55,10 +68,32 @@ export function useExam({ testRef, session, onChange }: ExamProps) {
     setSending(false);
   }
 
+  /** Opens a later section at its first question. */
+  function openNext(index: number, patch: Partial<Session>) {
+    const current = firstOf(index);
+    const { id } = flat[current].q;
+    onChange({ ...session, ...patch, current, visited: { ...session.visited, [id]: true } });
+    setDraft(session.answers[id] ?? null);
+    setPanel(false);
+    top.current?.scrollTo(0, 0);
+  }
+
+  /** Gives up the time left in this section. */
+  function endSection() {
+    if (!timed || section === lastSection || left <= 0) return;
+    const skipped = Math.max(session.deadline - Date.now() - (lastSection - section) * sectionMs, 0);
+    setLeft(left - skipped);
+    openNext(section + 1, {
+      deadline: session.deadline - skipped,
+      skippedMs: (session.skippedMs ?? 0) + skipped,
+    });
+  }
+
   const tick = useEffectEvent(() => {
     if (paused) return;
     const remaining = session.deadline - Date.now();
     setLeft(remaining);
+    if (timed && remaining > 0 && openSection(remaining) > section) openNext(openSection(remaining), {});
     if (remaining <= 0 && !autoSent.current) {
       autoSent.current = true;
       if (!confirmBox.current?.open) confirmBox.current?.showModal();
@@ -89,9 +124,9 @@ export function useExam({ testRef, session, onChange }: ExamProps) {
   }
 
   /** Applies a change to the current question and opens another one. */
-  function move(to: number, patch: Partial<Session> = {}) {
+  function move(target: number, patch: Partial<Session> = {}) {
     if (left <= 0) return;
-    const index = Math.min(Math.max(to, 0), flat.length - 1);
+    const index = Math.min(Math.max(target, from), to);
     const nextId = flat[index].q.id;
     const next = {
       ...session,
@@ -122,16 +157,15 @@ export function useExam({ testRef, session, onChange }: ExamProps) {
 
   const unsaved = draft !== null && draft !== session.answers[q.id];
   const counts = tally(session, flat.map((f) => f.q.id));
-  const low = left < 5 * 60_000;
-  const firstOf = (i: number) => flat.findIndex((f) => f.section === i);
+  const low = clock < (timed ? 2 : 5) * 60_000;
   const timeUp = left <= 0;
 
   return {
-    paper, flat, q, section, last, left, low, timeUp, draft, setDraft, unsaved, counts,
+    paper, flat, q, section, first, last, timed, clock, left, low, timeUp, draft, setDraft, unsaved, counts,
     panel, setPanel, top, confirmBox, sending, error, submit, paused, resume,
     /** Everyone shares one clock in a live exam, so it cannot be paused. */
     pause: testRef.kind === "practice" ? pause : null,
-    move, saveNext, markNext, clear, firstOf,
+    move, saveNext, markNext, clear, firstOf, endSection,
   };
 }
 

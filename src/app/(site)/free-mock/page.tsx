@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHead } from "@/components/page-head";
 import { TestRow } from "@/components/test-row";
-import { exams, FULL_SETS, fullSectionCount } from "@/lib/exams";
+import { categoryHref } from "@/lib/catalog";
+import { exams } from "@/lib/exams";
+import { stageTests } from "@/lib/tests";
 
 export const metadata: Metadata = { title: "Free mock tests" };
 
@@ -22,26 +24,16 @@ export default function FreeMockPage() {
         <section key={exam.slug} id={exam.slug} className="mt-9 scroll-mt-20">
           <div className="flex flex-wrap items-baseline justify-between gap-x-6">
             <h2 className="text-2xl font-bold">{exam.name}</h2>
-            <Link href={`/exams/ssc?exam=${exam.slug}`} className="flex min-h-11 items-center font-semibold underline underline-offset-4">
+            <Link href={`${categoryHref(exam.category)}?exam=${exam.slug}`} className="flex min-h-11 items-center font-semibold underline underline-offset-4">
               All {exam.name} tests
             </Link>
           </div>
           <ul className="mt-2 grid gap-3.5 xl:grid-cols-2">
-            {exam.stages.flatMap((stage) => {
-              const questions = fullSectionCount(stage) * stage.subjects.length;
-              return FULL_SETS.map((n) => (
-                <TestRow
-                  key={`${stage.slug}${n}`}
-                  test={{
-                    id: `${exam.slug}.${stage.slug}.full.${n}`,
-                    title: `${stage.name} mock test ${n}`,
-                    questions,
-                    marks: questions * stage.marks,
-                    minutes: stage.minutes,
-                  }}
-                />
-              ));
-            })}
+            {exam.stages.flatMap((stage) =>
+              stageTests(exam, stage).full.map((t, i) => (
+                <TestRow key={t.id} test={{ ...t, title: `${stage.name} mock test ${i + 1}` }} />
+              )),
+            )}
           </ul>
         </section>
       ))}

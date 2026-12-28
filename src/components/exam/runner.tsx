@@ -1,219 +1,208 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { markText } from "@/lib/exams";
 import { formatClock } from "@/lib/time";
-import { Marker, statusLabel, type Status } from "./marker";
+import type { Paper } from "@/types";
+import { ExamFrame, looks, type Action, type Skin } from "./exam-frame";
 import { PausedScreen } from "./paused-screen";
 import { QuestionTools } from "./question-tools";
-import { statusOf } from "./session";
 import { SubmitDialog } from "./submit-dialog";
-import { tally, useExam, type ExamProps } from "./use-exam";
+import { useExam, type ExamProps } from "./use-exam";
 
-const legend: Status[] = ["answered", "skipped", "marked", "answered-marked", "unseen"];
+type Sheet = "Question Paper" | "Instructions";
 
-/** The general test screen, for exams other than SSC. */
-export function Runner(props: ExamProps) {
-  const { session } = props;
+/** The test screen of banking, railway and all other exams except SSC. */
+export function Runner(props: ExamProps & { skin: Skin }) {
+  const { session, skin } = props;
   const exam = useExam(props);
   const {
-    paper, flat, q, section, last, left, low, timeUp, draft, setDraft, unsaved, counts,
-    panel, setPanel, top, confirmBox, move, saveNext, markNext, clear, firstOf, paused, pause,
+    paper, q, section, first, last, timed, clock, low, timeUp, draft, setDraft, unsaved,
+    panel, setPanel, top, confirmBox, move, saveNext, markNext, clear, firstOf, paused, pause, endSection,
   } = exam;
   const [large, setLarge] = useState(false);
+  const [sheet, setSheet] = useState<Sheet | null>(null);
+  const sectionBox = useRef<HTMLDialogElement>(null);
+  const look = looks[skin];
+  const standard = skin === "standard";
 
   if (paused) return <PausedScreen exam={exam} session={session} />;
 
+  const moreSections = timed && section < paper.paper.length - 1;
+  const actions: Action[] = [
+    {
+      label: "Full screen",
+      wideOnly: true,
+      onClick: () => {
+        if (document.fullscreenElement) void document.exitFullscreen();
+        else void document.documentElement.requestFullscreen?.();
+      },
+    },
+    ...(pause ? [{ label: "Pause", onClick: pause, disabled: timeUp }] : []),
+  ];
+  if (!standard) {
+    actions.unshift(
+      { label: "Question Paper", wideOnly: true, onClick: () => setSheet("Question Paper") },
+      { label: "Instructions", wideOnly: true, onClick: () => setSheet("Instructions") },
+    );
+  }
+
+  const saveLabel = `${last ? "Save" : standard ? "Save and next" : "Save & Next"}`;
+  const markLabel = standard
+    ? last ? "Mark for review" : "Mark for review and next"
+    : last ? "Mark for Review" : "Mark for Review & Next";
+  const previous = (
+    <button className={look.plain} disabled={first} onClick={() => move(session.current - 1)}>Previous</button>
+  );
+
   return (
-    <div className="flex h-dvh flex-col bg-white">
-      <header className="flex items-center justify-between gap-4 border-b border-line px-4 py-2">
-        <div className="min-w-0">
-          <h1 className="truncate text-lg font-bold">{paper.title}</h1>
-          <p className="truncate text-sm text-muted">{paper.subtitle}</p>
-        </div>
-        <div className="flex shrink-0 items-center gap-3">
+    <>
+      <ExamFrame
+        skin={skin}
+        title={paper.title}
+        session={session}
+        paper={paper}
+        current={session.current}
+        section={section}
+        actions={actions}
+        clock={{ label: timed ? "Section time left" : "Time left", value: formatClock(clock), low, timer: true }}
+        onSection={(i) => move(firstOf(i))}
+        locked={timed ? (i) => i !== section : undefined}
+        onPick={(i) => move(i)}
+        panel={panel}
+        setPanel={setPanel}
+        scroll={top}
+        info={
+          <>
+            <span>
+              {standard ? "Marks" : "Marks for correct answer:"}{" "}
+              <strong className="text-done">{standard && "+"}{markText(paper.marks)}</strong>
+              {paper.negative > 0 && (
+                <>
+                  {!standard && <span className="ml-2">Negative marks:</span>}
+                  <strong className={`text-skip ${standard ? "ml-2" : "ml-1"}`}>{standard && "−"}{markText(paper.negative)}</strong>
+                </>
+              )}
+            </span>
+            <button aria-pressed={large} onClick={() => setLarge(!large)} className="min-h-11 underline underline-offset-4">
+              {large ? "Normal text" : "Larger text"}
+            </button>
+          </>
+        }
+        footer={
+          standard ? (
+            <div className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap">
+              {previous}
+              <button className={look.plain} disabled={last} onClick={() => move(session.current + 1)}>Skip</button>
+              <button className={look.plain} onClick={clear}>Clear</button>
+              <button className={`${look.mark} order-last col-span-3 sm:order-none sm:ml-auto`} onClick={markNext}>{markLabel}</button>
+              <button className={`${look.main} col-span-3`} onClick={saveNext}>{saveLabel}</button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+              <button className={look.mark} onClick={markNext}>{markLabel}</button>
+              <button className={look.plain} onClick={clear}>Clear Response</button>
+              {previous}
+              <button className={`${look.main} sm:ml-auto`} onClick={saveNext}>{saveLabel}</button>
+            </div>
+          )
+        }
+        asideFooter={
           <button
-            className="btn btn-plain hidden px-3 lg:inline-flex"
+            className={look.submit}
             onClick={() => {
-              if (document.fullscreenElement) void document.exitFullscreen();
-              else void document.documentElement.requestFullscreen?.();
+              setPanel(false);
+              (moreSections ? sectionBox : confirmBox).current?.showModal();
             }}
           >
-            Full screen
+            {moreSections ? "Submit section" : standard ? "Submit test" : "Submit"}
           </button>
-          {pause && <button className="btn btn-plain px-3" disabled={timeUp} onClick={pause}>Pause</button>}
-          <p
-            role="timer"
-            className={`rounded-md px-3 py-1 text-center ${low ? "bg-skip text-white" : "bg-ink text-white"}`}
-          >
-            <span className="block text-xs">Time left</span>
-            <span className="text-xl leading-tight font-bold tabular-nums">{formatClock(left)}</span>
-          </p>
-        </div>
-      </header>
-
-      <nav aria-label="Subjects" className="flex shrink-0 overflow-x-auto border-b border-line bg-mist">
-        {paper.paper.map((s, i) => {
-          const c = tally(session, s.questions.map((x) => x.id));
-          return (
-            <button
-              key={s.key}
-              aria-current={i === section ? "true" : undefined}
-              onClick={() => move(firstOf(i))}
-              className={`min-h-11 shrink-0 border-r border-line px-4 font-medium ${
-                i === section ? "bg-brand text-white" : "hover:bg-white"
-              }`}
-            >
-              {s.name}{" "}
-              <span className="tabular-nums">
-                ({c.answered + c["answered-marked"]}/{s.questions.length})
-              </span>
-            </button>
-          );
-        })}
-      </nav>
-
-      <div className="flex min-h-0 flex-1">
-        <main className="flex min-w-0 flex-1 flex-col">
-          <div className="flex flex-wrap items-center justify-between gap-x-4 border-b border-line px-4 py-1.5 sm:px-6">
-            <h2 className="text-lg font-bold">Question {session.current + 1}</h2>
-            <div className="flex items-center gap-4 text-sm">
-              <span>
-                Marks <strong className="text-done">+{paper.marks}</strong>
-                {paper.negative > 0 && <strong className="ml-2 text-skip">−{paper.negative}</strong>}
-              </span>
-              <button
-                aria-pressed={large}
-                onClick={() => setLarge(!large)}
-                className="min-h-11 underline underline-offset-4"
+        }
+      >
+        <div className="mb-4"><QuestionTools key={q.id} testRef={props.testRef} paper={paper} q={q} /></div>
+        <fieldset key={q.id} disabled={timeUp} className={`max-w-3xl ${large ? "text-2xl" : standard ? "text-lg" : "text-base"}`}>
+          <legend className="leading-relaxed whitespace-pre-line">{q.text}</legend>
+          <div className={standard ? "mt-5 space-y-2.5" : "mt-4 space-y-1"}>
+            {q.options.map((option, i) => (
+              // Only the circle selects an answer, so a stray click on the text does nothing.
+              <div
+                key={option}
+                className={
+                  standard
+                    ? "flex items-center gap-4 rounded-md border border-line px-4 py-3 has-checked:border-brand has-checked:bg-[#eaf3f1]"
+                    : "flex items-center gap-3 py-2"
+                }
               >
-                {large ? "Normal text" : "Larger text"}
-              </button>
-              <button
-                onClick={() => setPanel(true)}
-                className="min-h-11 font-semibold text-brand underline underline-offset-4 lg:hidden"
-              >
-                All questions
-              </button>
-            </div>
-          </div>
-
-          <div ref={top} className="flex-1 overflow-y-auto px-4 py-5 sm:px-6">
-            <div className="mb-4"><QuestionTools key={q.id} testRef={props.testRef} paper={paper} q={q} /></div>
-            <fieldset key={q.id} disabled={timeUp} className={`max-w-3xl ${large ? "text-2xl" : "text-lg"}`}>
-              <legend className="leading-relaxed whitespace-pre-line">{q.text}</legend>
-              <div className="mt-5 space-y-2.5">
-                {q.options.map((option, i) => (
-                  // Only the circle selects an answer, so a stray click on the text does nothing.
-                  <div
-                    key={option}
-                    className="flex items-center gap-4 rounded-md border border-line px-4 py-3 has-checked:border-brand has-checked:bg-[#eaf3f1]"
-                  >
-                    <input
-                      type="radio"
-                      name={q.id}
-                      aria-label={option}
-                      checked={draft === i}
-                      onChange={() => setDraft(i)}
-                      className="size-6 shrink-0 cursor-pointer accent-brand lg:size-5"
-                    />
-                    <span>{option}</span>
-                  </div>
-                ))}
+                <input
+                  type="radio"
+                  name={q.id}
+                  aria-label={option}
+                  checked={draft === i}
+                  onChange={() => setDraft(i)}
+                  className={`size-6 shrink-0 cursor-pointer lg:size-5 ${standard ? "accent-brand" : "accent-[#0c7cd5]"}`}
+                />
+                <span>{option}</span>
               </div>
-            </fieldset>
-            <p aria-live="polite" className="mt-4 min-h-6 text-pulse-dark">
-              {unsaved ? `Not saved yet. Press ${last ? "Save" : "Save and next"} to keep this answer.` : ""}
-            </p>
-          </div>
-
-          <div className="grid grid-cols-3 gap-2 border-t border-line bg-mist p-3 sm:flex sm:flex-wrap sm:px-6">
-            <button className="btn btn-plain px-3" disabled={session.current === 0} onClick={() => move(session.current - 1)}>
-              Previous
-            </button>
-            <button className="btn btn-plain px-3" disabled={last} onClick={() => move(session.current + 1)}>
-              Skip
-            </button>
-            <button className="btn btn-plain px-3" onClick={clear}>
-              Clear
-            </button>
-            <button
-              className="btn order-last col-span-3 border-2 border-mark bg-white px-4 text-mark hover:bg-mark hover:text-white sm:order-none sm:ml-auto"
-              onClick={markNext}
-            >
-              {last ? "Mark for review" : "Mark for review and next"}
-            </button>
-            <button className="btn col-span-3 bg-done px-6 text-white hover:bg-ink" onClick={saveNext}>
-              {last ? "Save" : "Save and next"}
-            </button>
-          </div>
-        </main>
-
-        {panel && (
-          <button
-            aria-label="Close question panel"
-            className="fixed inset-0 z-10 bg-ink/50 lg:hidden"
-            onClick={() => setPanel(false)}
-          />
-        )}
-        <aside
-          aria-label="Question panel"
-          className={`${panel ? "flex" : "hidden"} fixed inset-y-0 right-0 z-20 w-80 max-w-[88vw] flex-col border-l border-line bg-white lg:static lg:flex`}
-        >
-          <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-2">
-            <p className="min-w-0 truncate">
-              <span className="block text-sm text-muted">Candidate</span>
-              <strong>{session.name}</strong>
-            </p>
-            <button className="min-h-11 underline lg:hidden" onClick={() => setPanel(false)}>
-              Close
-            </button>
-          </div>
-          <ul className="grid grid-cols-2 gap-x-3 gap-y-2 border-b border-line p-4 text-sm">
-            {legend.map((status) => (
-              <li key={status} className="flex items-center gap-2">
-                <Marker status={status} className="size-7 text-sm">{counts[status]}</Marker>
-                {statusLabel[status]}
-              </li>
             ))}
-          </ul>
-          <div className="min-h-0 flex-1 overflow-y-auto p-4">
-            <h2 className="font-bold">{paper.paper[section].name}</h2>
-            <ol className="mt-3 grid grid-cols-5 gap-2.5">
-              {flat.map((f, i) => {
-                if (f.section !== section) return null;
-                const status = statusOf(session, f.q.id);
-                return (
-                  <li key={f.q.id}>
-                    <button
-                      onClick={() => move(i)}
-                      aria-label={`Question ${i + 1}, ${statusLabel[status]}`}
-                      aria-current={i === session.current ? "true" : undefined}
-                      className={`flex size-11 items-center justify-center rounded-md ${
-                        i === session.current ? "ring-2 ring-ink" : ""
-                      }`}
-                    >
-                      <Marker status={status} className="size-9">{i + 1}</Marker>
-                    </button>
-                  </li>
-                );
-              })}
-            </ol>
           </div>
-          <div className="border-t border-line p-4">
-            <button
-              className="btn btn-primary w-full"
-              onClick={() => {
-                setPanel(false);
-                confirmBox.current?.showModal();
-              }}
-            >
-              Submit test
-            </button>
-          </div>
-        </aside>
-      </div>
+        </fieldset>
+        <p aria-live="polite" className="mt-4 min-h-6 text-pulse-dark">
+          {unsaved ? `Not saved yet. Press ${saveLabel} to keep this answer.` : ""}
+        </p>
+      </ExamFrame>
 
+      {sheet && <SheetDialog sheet={sheet} paper={paper} onClose={() => setSheet(null)} />}
+
+      <dialog ref={sectionBox} aria-labelledby="section-title" className="m-auto w-[min(32rem,94vw)] rounded-lg p-5 text-ink sm:p-7">
+        <h2 id="section-title" className="text-2xl font-bold">Submit {paper.paper[section].name}?</h2>
+        <p className="mt-2 text-muted">
+          You have {formatClock(clock)} left in this section. After submitting you cannot return to it, and the
+          time left is not added to the next section.
+        </p>
+        {unsaved && <p className="mt-3 rounded-md bg-[#fff3e6] px-4 py-3">Your choice on question {session.current + 1} is not saved, so it will not be marked.</p>}
+        <form method="dialog" className="mt-6 flex flex-wrap justify-end gap-3">
+          <button className="btn btn-plain">Go back</button>
+          <button className="btn btn-primary" onClick={endSection}>Submit section</button>
+        </form>
+      </dialog>
       <SubmitDialog exam={exam} session={session} />
-    </div>
+    </>
+  );
+}
+
+/** The whole paper or the rules, over the test. The clock keeps running. */
+function SheetDialog({ sheet, paper, onClose }: { sheet: Sheet; paper: Paper; onClose: () => void }) {
+  const box = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (!box.current?.open) box.current?.showModal();
+  }, []);
+  return (
+    <dialog ref={box} onClose={onClose} aria-labelledby="sheet-title" className="m-auto max-h-[88dvh] w-[min(48rem,94vw)] overflow-y-auto rounded-lg p-5 text-ink sm:p-7">
+      <h2 id="sheet-title" className="text-2xl font-bold">{sheet}</h2>
+      {sheet === "Instructions" ? (
+        <ul className="mt-4 list-disc space-y-2 pl-5">
+          <li>Click the circle beside an option, then press Save & Next. An answer you do not save is not marked.</li>
+          <li>Press Mark for Review & Next to return to a question later. A chosen answer is saved too.</li>
+          <li>Press Clear Response to remove your answer.</li>
+          {!!paper.sectionMinutes && <li>Each section has {paper.sectionMinutes} minutes. The next section opens when that time ends or when you press Submit section. You cannot go back.</li>}
+          <li>
+            A correct answer gives {markText(paper.marks)}.{" "}
+            {paper.negative ? `A wrong answer takes away ${markText(paper.negative)}.` : "Wrong answers do not lose marks."}
+          </li>
+        </ul>
+      ) : (
+        paper.paper.map((s, n) => (
+          <section key={s.key} className="mt-5">
+            <h3 className="font-bold">{s.name}</h3>
+            <ol start={paper.paper.slice(0, n).reduce((t, x) => t + x.questions.length, 1)} className="mt-2 list-decimal space-y-3 pl-8">
+              {s.questions.map((x) => <li key={x.id} className="whitespace-pre-line">{x.text}</li>)}
+            </ol>
+          </section>
+        ))
+      )}
+      <form method="dialog" className="sticky bottom-0 mt-6 text-right">
+        <button className="btn btn-primary">Back to the test</button>
+      </form>
+    </dialog>
   );
 }

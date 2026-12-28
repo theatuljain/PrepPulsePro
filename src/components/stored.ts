@@ -1,12 +1,13 @@
 "use client";
 
 import { useMemo, useSyncExternalStore } from "react";
-import type { SavedQuestion, TestRecord } from "@/types";
+import type { SavedQuestion, SavedTest, TestRecord } from "@/types";
 import { SAVED } from "./exam/session";
 
 /** Lists kept in this browser, because students do not have an account yet. */
 type Lists = {
   "ppp:saved-questions": SavedQuestion[];
+  "ppp:saved-tests": SavedTest[];
   "ppp:history": TestRecord[];
   "ppp:reported": string[];
 };

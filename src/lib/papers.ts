@@ -1,5 +1,6 @@
 import "server-only";
 import type { LiveExam, Paper, PaperMeta, Result, SubjectKey } from "@/types";
+import { categoryHref } from "./catalog";
 import {
   exams,
   findStage,
@@ -7,10 +8,11 @@ import {
   pyqYears,
   SECTIONAL,
   sectionalSubjects,
-  subjects,
+  subjectName,
   type Exam,
   type Stage,
 } from "./exams";
+import { pyqPartMinutes } from "./tests";
 import { pick, type BankQuestion } from "./questions";
 
 type FullPaper = {
@@ -27,7 +29,7 @@ function assemble(
 ): FullPaper {
   const sections = parts.map(({ key, count }) => ({
     key,
-    name: subjects[key],
+    name: subjectName(stage, key),
     questions: pick(key, count, offset),
   }));
   return {
@@ -47,46 +49,50 @@ function assemble(
 const fullParts = (stage: Stage) =>
   stage.subjects.map((key) => ({ key, count: fullSectionCount(stage) }));
 
-/** Test ids look like cgl.pre.full.1, cgl.pre.sectional.maths, cgl.pre.pyq.2024 */
+/** Test ids look like cgl.pre.full.1, cgl.pre.sectional.maths, cgl.pre.pyq.2024, cgl.pre.pyq.2024.maths */
 export function practicePaper(id: string): FullPaper | null {
-  const [examSlug, stageSlug, type, value, extra] = id.split(".");
+  const [examSlug, stageSlug, type, value, extra, more] = id.split(".");
   const found = findStage(examSlug, stageSlug);
-  if (!found || extra !== undefined) return null;
+  if (!found || more !== undefined || (extra !== undefined && type !== "pyq")) return null;
   const { exam, stage } = found;
   const subtitle = `${exam.name} ${stage.name} (${stage.official})`;
-  const backHref = `/exams/ssc?exam=${exam.slug}&stage=${stage.slug}`;
+  const backHref = `${categoryHref(exam.category)}?exam=${exam.slug}&stage=${stage.slug}`;
 
   if (type === "full" && (value === "1" || value === "2")) {
     return assemble(
       exam,
       stage,
-      { title: `Full mock test ${value}`, subtitle, minutes: stage.minutes, backHref },
+      { title: `Full mock test ${value}`, subtitle, minutes: stage.minutes, sectionMinutes: stage.sectionMinutes, backHref },
       fullParts(stage),
       (Number(value) - 1) * 7,
     );
   }
-  if (type === "pyq" && pyqYears.includes(Number(value))) {
+  if (type === "pyq" && pyqYears.some((y) => `${y}` === value)) {
+    // A single subject has the same questions as that part of the year's full paper.
+    const parts = fullParts(stage).filter((p) => extra === undefined || p.key === extra);
+    if (parts.length === 0) return null;
     return assemble(
       exam,
       stage,
       {
-        title: `${exam.name} ${value} style paper`,
+        title: extra ? `${subjectName(stage, parts[0].key)}, ${value} style` : `${exam.name} ${value} style paper`,
         subtitle,
-        minutes: stage.minutes,
+        minutes: extra ? pyqPartMinutes(stage) : stage.minutes,
+        sectionMinutes: extra ? undefined : stage.sectionMinutes,
         backHref,
-        note: `Sample questions in the style of the ${value} exam. They are not the official SSC questions.`,
+        note: `Sample questions in the style of the ${value} exam. They are not the official questions.`,
       },
-      fullParts(stage),
+      parts,
       14 + (Number(value) - 2023) * 7,
     );
   }
   if (type === "sectional") {
-    const key = sectionalSubjects(stage).find((s) => s === value);
+    const key = sectionalSubjects(exam, stage).find((s) => s === value);
     if (!key) return null;
     return assemble(
       exam,
       stage,
-      { title: `${subjects[key]} sectional test`, subtitle, minutes: SECTIONAL.minutes, backHref },
+      { title: `${subjectName(stage, key)} sectional test`, subtitle, minutes: SECTIONAL.minutes, backHref },
       [{ key, count: SECTIONAL.questions }],
       0,
     );
@@ -101,8 +107,8 @@ export function allPracticeIds() {
       return [
         `${base}.full.1`,
         `${base}.full.2`,
-        ...pyqYears.map((y) => `${base}.pyq.${y}`),
-        ...sectionalSubjects(stage).map((s) => `${base}.sectional.${s}`),
+        ...pyqYears.flatMap((y) => [`${base}.pyq.${y}`, ...stage.subjects.map((s) => `${base}.pyq.${y}.${s}`)]),
+        ...sectionalSubjects(exam, stage).map((s) => `${base}.sectional.${s}`),
       ];
     }),
   );

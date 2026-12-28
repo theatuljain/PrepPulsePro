@@ -1,7 +1,7 @@
 import "server-only";
 import { promises as fs } from "node:fs";
 import path from "node:path";
-import type { Attempt, LiveExam, PracticeAttempt, QuestionReport } from "@/types";
+import type { Affair, Attempt, LiveExam, PracticeAttempt, QuestionReport } from "@/types";
 
 /**
  * Prototype storage: one JSON file on this computer.
@@ -13,10 +13,12 @@ type Db = {
   attempts: Attempt[];
   practice?: PracticeAttempt[];
   reports?: QuestionReport[];
+  affairs?: Affair[];
 };
 
 /** Set DATA_DIR to keep test data away from the real file. */
-const file = path.join(process.env.DATA_DIR ?? path.join(process.cwd(), "data"), "db.json");
+export const dataDir = process.env.DATA_DIR ?? path.join(process.cwd(), "data");
+const file = path.join(dataDir, "db.json");
 
 export async function readDb(): Promise<Db> {
   try {

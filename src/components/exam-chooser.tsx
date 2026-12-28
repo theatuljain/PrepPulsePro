@@ -22,19 +22,18 @@ export function CategoryCards() {
     <ul className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       {categories.map((name) => {
         const list = catalog.filter((i) => i.category === name);
-        const ready = list.some((i) => i.tests > 0);
         return (
           <li
             key={name}
-            className={`card relative flex flex-col p-5 ${ready ? "border-brand bg-brand text-white hover:bg-brand-dark" : ""}`}
+            className="card relative flex flex-col p-5"
           >
-            <CategoryIcon name={name} className={`size-9 ${ready ? "text-gold" : "text-pulse-dark"}`} />
+            <CategoryIcon name={name} className="size-9 text-pulse-dark" />
             <h2 className="mt-4 text-xl font-bold">
               <Link href={chooseHref(name)} className="after:absolute after:inset-0 after:rounded-2xl">{name}</Link>
             </h2>
-            <p className={`mt-1 flex-1 ${ready ? "text-[#d3e3df]" : "text-muted"}`}>{categoryAbout[name]}</p>
+            <p className="mt-1 flex-1 text-muted">{categoryAbout[name]}</p>
             <p className="mt-4 font-semibold">
-              {list.length} {list.length === 1 ? "exam" : "exams"}, {ready ? "tests ready" : "tests coming soon"}
+              {list.length} {list.length === 1 ? "exam" : "exams"}, {list.reduce((n, i) => n + i.tests, 0)} tests
             </p>
           </li>
         );
@@ -63,7 +62,7 @@ function Results({ query }: { query: string }) {
               <Link href={i.href} className="after:absolute after:inset-0 after:rounded-2xl">{i.name}</Link>
             </h3>
             <p className="mt-1 text-muted">{i.tagline}</p>
-            <p className="mt-3 font-semibold">{i.tests ? `${i.tests} tests ready` : "Tests coming soon"}</p>
+            <p className="mt-3 font-semibold">{i.tests} tests</p>
           </li>
         ))}
       </ul>

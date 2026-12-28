@@ -10,7 +10,7 @@ export default function ExamsPage() {
     <div className="max-w-[104rem] px-4 py-5 sm:px-8 sm:py-8">
       <PageHead
         title="What are you preparing for?"
-        text="Open a category, then pick your exam and paper. SSC tests are ready now."
+        text="Open a category, then pick your exam and paper."
       />
       <Suspense fallback={<CategoryCards />}>
         <ExamChooser />

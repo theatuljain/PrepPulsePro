@@ -12,23 +12,28 @@ export const statusLabel: Record<Status, string> = {
 const look: Record<Status, string> = {
   answered: "rounded-t-[45%] rounded-b-sm bg-done text-white",
   skipped: "rounded-b-[45%] rounded-t-sm bg-skip text-white",
-  marked: "rounded-full bg-mark text-white",
-  "answered-marked": "rounded-full bg-mark text-white",
+  marked: "rounded-full bg-mark text-black",
+  "answered-marked": "rounded-full bg-mark text-black",
   unseen: "rounded-sm border border-[#8b9592] bg-white text-ink",
 };
+
+const isMarked = (status: Status) => status === "marked" || status === "answered-marked";
 
 export function Marker({
   status,
   children,
   className = "size-10",
+  plum = false,
 }: {
   status: Status;
   children?: React.ReactNode;
   className?: string;
+  /** Banking and railway exams show marked questions in purple. */
+  plum?: boolean;
 }) {
   return (
     <span
-      className={`relative inline-flex shrink-0 items-center justify-center text-base font-semibold tabular-nums ${look[status]} ${className}`}
+      className={`relative inline-flex shrink-0 items-center justify-center text-base font-semibold tabular-nums ${plum && isMarked(status) ? "rounded-full bg-[#6b3fa8] text-white" : look[status]} ${className}`}
     >
       {children}
       {status === "answered-marked" && (

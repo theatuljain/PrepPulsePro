@@ -1,4 +1,4 @@
-import type { Exam, PatternRow, Stage } from "@/lib/exams";
+import { markText, type Exam, type PatternRow, type Stage } from "@/lib/exams";
 
 /** The real exam's pattern and selection steps. */
 export function ExamPattern({ exam, stage }: { exam: Exam; stage: Stage }) {
@@ -19,7 +19,8 @@ export function ExamPattern({ exam, stage }: { exam: Exam; stage: Stage }) {
       <h2 className="mt-8 text-xl font-bold">Posts you can get</h2>
       <p className="mt-2 text-muted">{exam.posts}</p>
       <p className="mt-6 text-muted">
-        SSC can change the pattern each year. Confirm it in the latest notice on ssc.gov.in. Our
+        {exam.category !== "SSC" && stage.patternNote} The pattern can change each year. Confirm it in the latest
+        official notice{exam.category === "SSC" && " on ssc.gov.in"}. Our
         practice papers are shorter than the real ones.
       </p>
     </>
@@ -92,8 +93,8 @@ function Pattern({ stage }: { stage: Stage }) {
       </div>
       <dl className="grid border-t border-line sm:grid-cols-3">
         {[
-          ["Correct answer", `+${stage.marks}`, "text-done"],
-          ["Wrong answer", stage.negative ? `−${stage.negative}` : "No deduction", stage.negative ? "text-skip" : "text-ink"],
+          ["Correct answer", `+${markText(stage.marks)}`, "text-done"],
+          ["Wrong answer", stage.negative ? `−${markText(stage.negative)}` : "No deduction", stage.negative ? "text-skip" : "text-ink"],
           ["Not answered", "0", "text-ink"],
         ].map(([label, value, tone]) => (
           <div key={label} className="flex justify-between gap-3 px-5 py-3 sm:justify-start">

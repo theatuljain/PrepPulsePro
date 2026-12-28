@@ -8,6 +8,7 @@ const icon = {
   live: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3.5 2",
   results: "M5 20v-7M12 20V4M19 20v-10",
   reports: "M5 21V4h13l-3 4.5L18 13H5",
+  affairs: "M5 4h14v16H5zM8 8h8M8 12h8M8 16h5",
   account: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.5-6 8-6s8 2 8 6",
 };
 
@@ -17,6 +18,7 @@ const groups: { title: string; links: [string, string, keyof typeof icon][] }[] 
     title: "Exams",
     links: [["Live exams", "/admin/live", "live"], ["Results", "/admin/results", "results"]],
   },
+  { title: "Study material", links: [["Current affairs", "/admin/current-affairs", "affairs"]] },
   { title: "Questions", links: [["Question reports", "/admin/reports", "reports"]] },
   { title: "Settings", links: [["Admin login", "/admin/account", "account"]] },
 ];

@@ -8,7 +8,7 @@ import { num } from "./session";
 
 export function AnalysisView({ testRef }: { testRef: TestRef }) {
   return (
-    <ResultFrame testRef={testRef} page="analysis">
+    <ResultFrame testRef={testRef}>
       {(session) => <Analysis testRef={testRef} session={session} />}
     </ResultFrame>
   );

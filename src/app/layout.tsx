@@ -10,9 +10,9 @@ const hindi = Anek_Devanagari({
 });
 
 export const metadata: Metadata = {
-  title: { default: "PrepPulsePro: SSC mock tests", template: "%s | PrepPulsePro" },
+  title: { default: "PrepPulsePro: mock tests for government exams", template: "%s | PrepPulsePro" },
   description:
-    "Practise SSC CGL, CHSL, MTS, CPO and GD in a real exam screen with sectional tests, full mock tests and live exams.",
+    "Practise for SSC, Railway, Banking, UPSC, teaching, defence and police exams in a real exam screen with sectional tests, full mock tests and live exams.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

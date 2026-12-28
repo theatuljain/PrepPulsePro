@@ -33,11 +33,11 @@ export async function closeSession() {
   (await cookies()).delete(COOKIE);
 }
 
-/** Call at the top of every admin page and admin action. */
-export async function requireAdmin() {
+/** The admin who is logged in, or null. */
+export async function currentAdmin() {
   const value = (await cookies()).get(COOKIE)?.value ?? "";
   const { admin } = await readDb();
-  if (!admin) redirect("/admin/setup");
+  if (!admin) return null;
   const [expires, signature = ""] = value.split(".");
   const expected = Buffer.from(sign(admin.secret, expires));
   const given = Buffer.from(signature);
@@ -45,6 +45,12 @@ export async function requireAdmin() {
     given.length === expected.length &&
     timingSafeEqual(given, expected) &&
     Number(expires) > Date.now();
-  if (!valid) redirect("/admin/login");
-  return { username: admin.username };
+  return valid ? { username: admin.username } : null;
+}
+
+/** Call at the top of every admin page and admin action. */
+export async function requireAdmin() {
+  const admin = await currentAdmin();
+  if (admin) return admin;
+  redirect((await readDb()).admin ? "/admin/login" : "/admin/setup");
 }

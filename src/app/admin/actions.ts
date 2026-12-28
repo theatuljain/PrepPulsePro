@@ -2,6 +2,7 @@
 
 import { randomBytes, randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
+import { removeAffairFile } from "@/lib/affairs";
 import { checkPassword, closeSession, hashPassword, openSession, requireAdmin } from "@/lib/auth";
 import { findStage } from "@/lib/exams";
 import { readDb, updateDb } from "@/lib/store";
@@ -122,6 +123,20 @@ export async function solveReport(form: FormData) {
     db.reports = db.reports?.filter((r) => r.questionId !== id);
   });
   redirect("/admin/reports");
+}
+
+export async function deleteAffair(form: FormData) {
+  await requireAdmin();
+  const id = text(form, "id");
+  const found = await updateDb((db) => {
+    const kept = db.affairs?.filter((a) => a.id !== id);
+    const removed = kept?.length !== db.affairs?.length;
+    db.affairs = kept;
+    return removed;
+  });
+  // Only an id from our own list reaches the disk.
+  if (found) await removeAffairFile(id);
+  redirect("/admin/current-affairs");
 }
 
 export async function deleteLive(form: FormData) {

@@ -30,3 +30,18 @@ export function formatWait(ms: number) {
   const days = Math.floor(ms / 86400_000);
   return days > 0 ? `${days}d ${formatClock(ms % 86400_000)}` : formatClock(ms);
 }
+
+/** The month in India now, such as 2026-12. */
+export const thisMonth = () => toIstInput(currentTime()).slice(0, 7);
+
+export const isMonth = (value: string) => /^20\d{2}-(0[1-9]|1[0-2])$/.test(value);
+
+const monthYear = new Intl.DateTimeFormat("en-IN", { timeZone: "UTC", month: "long", year: "numeric" });
+
+/** 2026-12 becomes December 2026. */
+export const monthName = (month: string) => monthYear.format(new Date(`${month}-01T00:00:00Z`));
+
+export const MAX_PDF_MB = 20;
+
+export const fileSize = (bytes: number) =>
+  bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;

@@ -1,4 +1,5 @@
 import type { ExamScreen, SubjectKey } from "@/types";
+import { otherExams } from "./other-exams";
 
 export const subjects: Record<SubjectKey, string> = {
   reasoning: "General Intelligence & Reasoning",
@@ -38,7 +39,11 @@ export type Stage = {
   patternNote: string;
   /** What our tests for this stage use. */
   subjects: SubjectKey[];
+  /** What this exam calls a subject, when it differs. */
+  names?: Partial<Record<SubjectKey, string>>;
   minutes: number;
+  /** Set when every section of a full paper has its own time. */
+  sectionMinutes?: number;
   marks: number;
   negative: number;
 };
@@ -47,6 +52,10 @@ export type Exam = {
   slug: string;
   name: string;
   fullName: string;
+  /** One of the names in catalog.ts. */
+  category: string;
+  /** Who holds the exam. */
+  body: string;
   screen: ExamScreen;
   posts: string;
   eligibility: string;
@@ -57,7 +66,7 @@ export type Exam = {
 
 const four: SubjectKey[] = ["reasoning", "gk", "maths", "english"];
 
-export const exams: Exam[] = [
+const sscExams: Omit<Exam, "category" | "body">[] = [
   {
     slug: "cgl",
     name: "SSC CGL",
@@ -274,6 +283,18 @@ export const exams: Exam[] = [
   },
 ];
 
+export const exams: Exam[] = [
+  ...sscExams.map((e) => ({ ...e, category: "SSC", body: "Staff Selection Commission" })),
+  ...otherExams,
+];
+
+export const examsOf = (category: string) => exams.filter((e) => e.category === category);
+
+export const subjectName = (stage: Stage, key: SubjectKey) => stage.names?.[key] ?? subjects[key];
+
+/** Marks as text. Many exams take away a third of a question's marks. */
+export const markText = (n: number) => (n === 1 / 3 ? "1/3" : String(Math.round(n * 100) / 100));
+
 export const pyqYears = [2023, 2024, 2025];
 export const SECTIONAL = { questions: 25, minutes: 15 };
 /** Prototype size. The real paper has 100; raise this once the bank is larger. */
@@ -287,14 +308,14 @@ export function findStage(examSlug: string, stageSlug: string) {
   return exam && stage ? { exam, stage } : null;
 }
 
-/** Hindi is offered as extra sectional practice for every stage. */
-export const sectionalSubjects = (stage: Stage): SubjectKey[] =>
-  stage.subjects.includes("hindi") ? stage.subjects : [...stage.subjects, "hindi"];
+/** SSC stages offer Hindi as extra sectional practice. */
+export const sectionalSubjects = (exam: Exam, stage: Stage): SubjectKey[] =>
+  exam.category !== "SSC" || stage.subjects.includes("hindi") ? stage.subjects : [...stage.subjects, "hindi"];
 
 export const FULL_SETS = [1, 2];
 
 export const testCount = (exam: Exam) =>
-  exam.stages.reduce((n, s) => n + sectionalSubjects(s).length + FULL_SETS.length + pyqYears.length, 0);
+  exam.stages.reduce((n, s) => n + sectionalSubjects(exam, s).length + FULL_SETS.length + pyqYears.length * (1 + s.subjects.length), 0);
 
 export const fullSectionCount = (stage: Stage) =>
   Math.min(SECTIONAL.questions, Math.floor(FULL_QUESTIONS / stage.subjects.length));

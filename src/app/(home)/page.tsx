@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { CategoryIcon } from "@/components/category-icon";
 import { HeroCard, PracticeCard } from "@/components/hero-card";
 import { categories, chooseHref } from "@/lib/catalog";
-import { exams, findStage, fullSectionCount, SECTIONAL, testCount } from "@/lib/exams";
+import { examsOf, findStage, fullSectionCount, SECTIONAL, testCount } from "@/lib/exams";
 import { liveItems } from "@/lib/live-items";
 import { currentTime } from "@/lib/time";
 
@@ -28,7 +28,7 @@ const steps = [
 const faqs = [
   [
     "Which exams can I practise now?",
-    "SSC CGL, CHSL, MTS, CPO and GD are ready. Railways, Banking, UPSC, Teaching, Defence, State and Police exams will be added later.",
+    "SSC, Railways, Banking, UPSC, Teaching, Defence, State and Police exams. SSC, banking and railway tests each open in a screen of their own.",
   ],
   [
     "Is there negative marking?",
@@ -43,8 +43,8 @@ const faqs = [
     "Yes. The tests work on a phone. A laptop or computer feels closer to the real exam centre.",
   ],
   [
-    "Are these official SSC questions?",
-    "No. They are practice questions written on the SSC pattern. PrepPulsePro is not connected with the Staff Selection Commission.",
+    "Are these official exam questions?",
+    "No. They are practice questions. PrepPulsePro is not connected with SSC, RRB, IBPS or any other exam body.",
   ],
 ];
 
@@ -63,19 +63,17 @@ export default function Home() {
           </p>
           <ul className="mt-7 grid grid-cols-2 gap-3 sm:grid-cols-4">
             {categories.map((name) => {
-              const ready = name === "SSC";
+              const count = examsOf(name).length;
               return (
                 <li key={name}>
                   <Link
                     href={chooseHref(name)}
-                    className={`flex h-full flex-col rounded-2xl border p-4 transition-colors ${
-                      ready ? "border-brand bg-brand text-white hover:bg-brand-dark" : "border-line bg-white hover:border-brand"
-                    }`}
+                    className="flex h-full flex-col rounded-2xl border border-line bg-white p-4 transition-colors hover:border-brand"
                   >
-                    <CategoryIcon name={name} className={`size-7 ${ready ? "text-gold" : "text-pulse-dark"}`} />
+                    <CategoryIcon name={name} className="size-7 text-pulse-dark" />
                     <span className="mt-3 text-lg font-bold">{name}</span>
-                    <span className={`text-sm ${ready ? "text-[#d3e3df]" : "text-muted"}`}>
-                      {ready ? `${exams.length} exams ready` : "Coming soon"}
+                    <span className="text-sm text-muted">
+                      {count} {count === 1 ? "exam" : "exams"}
                     </span>
                   </Link>
                 </li>
@@ -92,7 +90,7 @@ export default function Home() {
         <div className={`${wrap} py-10`}>
           <h2 className="text-2xl font-bold sm:text-3xl">Start an SSC test now</h2>
           <ul className="mt-4 divide-y divide-line">
-            {exams.map((e) => {
+            {examsOf("SSC").map((e) => {
               const first = e.stages[0];
               const base = `/test/${e.slug}.${first.slug}`;
               return (

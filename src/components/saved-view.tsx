@@ -56,7 +56,7 @@ export function SavedView() {
         <div className="rounded-2xl border border-line bg-white p-6 sm:p-8">
           <h2 className="text-xl font-bold">No saved questions</h2>
           <p className="mt-1 text-muted">Press Save question in a test or on its Solutions page. The question then appears here.</p>
-          <Link href="/exams/ssc" className="btn btn-primary mt-5">Choose a test</Link>
+          <Link href="/exams" className="btn btn-primary mt-5">Choose a test</Link>
         </div>
       ) : (
         <>

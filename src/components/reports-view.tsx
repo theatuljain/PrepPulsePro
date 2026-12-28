@@ -27,7 +27,7 @@ export function ReportsView() {
       <div className="mt-6 rounded-2xl border border-line bg-white p-6 sm:p-8">
         <h2 className="text-xl font-bold">No reports yet</h2>
         <p className="mt-1 text-muted">Submit a test and its report appears here.</p>
-        <Link href="/exams/ssc" className="btn btn-primary mt-5">Choose a test</Link>
+        <Link href="/exams" className="btn btn-primary mt-5">Choose a test</Link>
       </div>
     );
   }

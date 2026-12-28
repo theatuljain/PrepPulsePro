@@ -13,6 +13,8 @@ export type Session = {
   totalMs?: number;
   /** Time that was left when the student paused. Set only while the test is paused. */
   pausedLeft?: number;
+  /** Time given up by submitting sections early. */
+  skippedMs?: number;
   current: number;
   answers: Record<string, number>;
   marked: Record<string, boolean>;

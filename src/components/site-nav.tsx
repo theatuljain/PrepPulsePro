@@ -1,6 +1,6 @@
 "use client";
 
-import { Bookmark, CalendarClock, ChartColumn, ClipboardCheck, GraduationCap, Newspaper, UserRound, type LucideIcon } from "lucide-react";
+import { Bookmark, BookmarkCheck, CalendarClock, ChartColumn, ClipboardCheck, GraduationCap, Newspaper, UserRound, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -14,11 +14,12 @@ const links: NavLink[] = [
 ];
 
 const mine: NavLink[] = [
-  { label: "My reports", href: "/reports", icon: ChartColumn, paths: ["/reports", "/solutions", "/analysis"] },
+  { label: "My reports", href: "/reports", icon: ChartColumn, paths: ["/reports", "/analysis"] },
+  { label: "Saved tests", href: "/saved-tests", icon: BookmarkCheck, paths: ["/saved-tests"] },
   { label: "Saved questions", href: "/saved", icon: Bookmark, paths: ["/saved"] },
 ];
 
-/** Small screens have room for one more tab, so both pages share it. */
+/** Small screens have room for one more tab, so these pages share it. */
 const mySpace: NavLink = {
   label: "My space", href: "/reports", icon: UserRound, paths: mine.flatMap((l) => l.paths),
 };
@@ -78,16 +79,16 @@ function List({ place, path, items }: { place: Place; path: string; items: NavLi
   );
 }
 
-/** Switches between the two My space pages where the sidebar is hidden. */
+/** Switches between the My space pages where the sidebar is hidden. */
 export function SpaceTabs({ active }: { active: string }) {
   return (
-    <nav aria-label="My space" className="mb-4 grid grid-cols-2 rounded-xl border border-line bg-white p-1 lg:hidden">
+    <nav aria-label="My space" className="mb-4 grid grid-cols-3 rounded-xl border border-line bg-white p-1 lg:hidden">
       {mine.map(({ label, href }) => (
         <Link
           key={href}
           href={href}
           aria-current={href === active ? "page" : undefined}
-          className={`flex min-h-11 items-center justify-center rounded-lg font-semibold ${
+          className={`flex min-h-11 items-center justify-center rounded-lg px-1 text-center text-sm leading-tight font-semibold sm:text-base ${
             href === active ? "bg-brand text-white" : ""
           }`}
         >

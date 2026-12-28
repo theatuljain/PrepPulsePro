@@ -22,14 +22,14 @@ export function TestRoom(props: Props) {
 }
 
 /** Every attempt is kept for My reports, also when the same test is taken again. */
-function addToHistory(test: TestRef, { paper, deadline, totalMs }: Session, result: Result) {
+function addToHistory(test: TestRef, { paper, deadline, totalMs, skippedMs = 0 }: Session, result: Result) {
   const { score, max, correct, wrong, unattempted, sections } = result;
   const total = totalMs ?? paper.minutes * 60_000;
   const at = Date.now();
   const record = {
     test, title: paper.title, ...placeOf(test, paper),
     score, max, correct, wrong, unattempted, sections,
-    usedMs: Math.min(Math.max(total - (deadline - at), 0), total), at,
+    usedMs: Math.min(Math.max(total - skippedMs - (deadline - at), 0), total), at,
   };
   changeStored("ppp:history", (list) => [record, ...list].slice(0, 300));
 }
@@ -74,8 +74,12 @@ function Room({ testRef, meta, schedule }: Props) {
 
   if (leaving) return <p role="status" className="p-8 text-lg">Opening your result…</p>;
   if (session && !result) {
-    const Screen = session.paper.screen === "ssc" ? SscRunner : Runner;
-    return <Screen testRef={testRef} session={session} onChange={update} />;
+    const { screen } = session.paper;
+    return screen === "ssc" ? (
+      <SscRunner testRef={testRef} session={session} onChange={update} />
+    ) : (
+      <Runner skin={screen} testRef={testRef} session={session} onChange={update} />
+    );
   }
   return (
     <Instructions

@@ -17,7 +17,7 @@ export default function HomeLayout({ children }: { children: React.ReactNode }) 
             <NavLinks place="top" />
           </nav>
           <SearchForm className="ml-auto max-w-md lg:max-w-64" />
-          <Link href="/exams/ssc" className="btn btn-pulse hidden shrink-0 xl:inline-flex">
+          <Link href="/exams" className="btn btn-pulse hidden shrink-0 xl:inline-flex">
             Start free
           </Link>
         </div>

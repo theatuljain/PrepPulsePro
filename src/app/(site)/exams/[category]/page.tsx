@@ -1,18 +1,19 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
-import { CategoryHub } from "@/components/category-hub";
-import { catalog, categories, categorySlug, findCategory } from "@/lib/catalog";
+import { TestHub } from "@/components/test-hub";
+import { categories, categoryLabel, categorySlug, findCategory } from "@/lib/catalog";
+import { liveItems } from "@/lib/live-items";
+import { currentTime } from "@/lib/time";
 
 type Props = PageProps<"/exams/[category]">;
 
-/** SSC has a page of its own next to this one. */
-export const generateStaticParams = () =>
-  categories.filter((name) => name !== "SSC").map((name) => ({ category: categorySlug(name) }));
+export const generateStaticParams = () => categories.map((name) => ({ category: categorySlug(name) }));
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const name = findCategory((await params).category);
-  return { title: name ? `${name} exams` : "Page not found" };
+  return { title: name ? `${categoryLabel(name)} exams` : "Page not found" };
 }
 
 export default function CategoryPage({ params }: Props) {
@@ -26,5 +27,14 @@ export default function CategoryPage({ params }: Props) {
 async function Category({ params }: Pick<Props, "params">) {
   const name = findCategory((await params).category);
   if (!name) notFound();
-  return <CategoryHub key={name} name={name} items={catalog.filter((i) => i.category === name)} />;
+  return (
+    <Suspense fallback={<TestHub key={name} category={name} live={[]} now={0} />}>
+      <Hub category={name} />
+    </Suspense>
+  );
+}
+
+async function Hub({ category }: { category: string }) {
+  await connection();
+  return <TestHub key={category} category={category} live={await liveItems()} now={currentTime()} />;
 }

@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { categories, chooseHref } from "@/lib/catalog";
 
-const notice = "Not connected with the Staff Selection Commission. Official notices are on ssc.gov.in.";
+const notice = "Not connected with SSC, RRB, IBPS or any other exam body. Check official notices on their websites.";
 
 const groups: { title: string; links: [string, string][] }[] = [
   { title: "Exams", links: categories.map((name) => [name, chooseHref(name)]) },

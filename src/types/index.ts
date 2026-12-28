@@ -9,8 +9,8 @@ export type PaperSection = {
   questions: Question[];
 };
 
-/** Which test screen a paper opens in. SSC exams use a screen of their own. */
-export type ExamScreen = "ssc" | "standard";
+/** Which test screen a paper opens in. SSC, banking and railway exams have a look of their own. */
+export type ExamScreen = "ssc" | "bank" | "rail" | "standard";
 
 export type PaperMeta = {
   /** Missing in tests saved by an older version of the site. */
@@ -20,6 +20,8 @@ export type PaperMeta = {
   title: string;
   subtitle: string;
   minutes: number;
+  /** Set when each section has its own time and closes when it ends. */
+  sectionMinutes?: number;
   marks: number;
   negative: number;
   sections: { name: string; count: number }[];
@@ -105,6 +107,20 @@ export type QuestionReport = {
   test: string;
   lastAt: number;
 };
+
+/** A PDF of current affairs that the owner uploaded for one month. */
+export type Affair = {
+  id: string;
+  /** Such as 2026-12. */
+  month: string;
+  title: string;
+  /** In bytes. */
+  size: number;
+  uploadedAt: number;
+};
+
+/** A practice test the student saved, kept in the browser. */
+export type SavedTest = { id: string; savedAt: number };
 
 /** A question the student saved, kept in the browser. */
 export type SavedQuestion = Question & {
