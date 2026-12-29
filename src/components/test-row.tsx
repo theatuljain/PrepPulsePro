@@ -11,7 +11,9 @@ import { changeStored, useStored } from "./stored";
 export function TestRow({ test }: { test: TestItem }) {
   const ref = { kind: "practice", id: test.id } as const;
   const session = useSession(ref);
-  const result = session?.result;
+  // A test taken on another device is in the reports, and its solutions come from the account.
+  const record = useStored("ppp:history")?.find((r) => r.test.id === test.id && r.test.kind === "practice" && r.review);
+  const result = session ? session.result : record;
   const href = `/test/${test.id}`;
   const saved = useStored("ppp:saved-tests")?.some((s) => s.id === test.id) ?? false;
   const toggleSaved = () =>

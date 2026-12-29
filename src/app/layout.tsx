@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Anek_Devanagari, Inter, Plus_Jakarta_Sans } from "next/font/google";
+import { AccountSync } from "@/components/account";
 import "./globals.css";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin", "latin-ext"] });
@@ -18,7 +19,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" suppressHydrationWarning className={`${inter.variable} ${jakarta.variable} ${hindi.variable} h-full antialiased`}>
-      <body suppressHydrationWarning className="flex min-h-full flex-col">{children}</body>
+      <body suppressHydrationWarning className="flex min-h-full flex-col">{children}<AccountSync /></body>
     </html>
   );
 }

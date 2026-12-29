@@ -12,6 +12,16 @@ await Promise.all([
   db.collection("questions").createIndex({ subject: 1, order: 1 }),
   db.collection("questions").createIndex({ paper: 1, order: 1 }),
   db.collection("images").createIndex({ paper: 1 }),
+  // One account for each Google account and each email.
+  db.collection("students").createIndex({ email: 1 }, { unique: true }),
+  db.collection("students").createIndex({ googleId: 1 }, { unique: true, sparse: true }),
+  db.collection("students").createIndex({ createdAt: -1 }),
+  // Old logins are removed by MongoDB.
+  db.collection("sessions").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+  db.collection("sessions").createIndex({ studentId: 1 }),
+  db.collection("records").createIndex({ studentId: 1, at: -1 }),
+  db.collection("saved").createIndex({ studentId: 1, savedAt: -1 }),
+  db.collection("mistakes").createIndex({ studentId: 1, at: -1 }),
 ]);
 
 for (const name of ["categories", "subjects", "questions", "exams"]) {

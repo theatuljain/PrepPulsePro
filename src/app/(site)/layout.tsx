@@ -2,11 +2,13 @@ import { House } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
+import { AccountButton } from "@/components/account-button";
 import { CatalogProvider } from "@/components/catalog-context";
 import { SearchForm } from "@/components/search-form";
 import { SlimFooter } from "@/components/site-footer";
 import { NavLinks, SiteNav } from "@/components/site-nav";
 import { getShown } from "@/lib/catalog-data";
+import { loginOpen } from "@/lib/site";
 
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
   const catalog = await getShown();
@@ -25,18 +27,20 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
 
       <div className="flex min-h-dvh flex-col pb-16 lg:pb-0">
         <header className="sticky top-0 z-20 border-b border-line bg-ivory">
-          <div className="flex items-center gap-4 px-4 py-2 sm:px-8">
+          <div className="flex items-center gap-2.5 px-4 py-2 sm:gap-4 sm:px-8">
             <Link href="/" className="shrink-0 lg:hidden">
               <Image src="/images/preppulsepro-logo.png" alt="PrepPulsePro home" width={900} height={311} priority className="h-12 w-auto" />
             </Link>
             <SearchForm className="ml-auto max-w-md lg:ml-0" />
             <Link
               href="/"
-              className="flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-full border border-line bg-white font-semibold transition-colors hover:border-brand sm:px-5 lg:ml-auto"
+              // On a phone the logo already leads home, and the account button needs the room.
+              className={`${loginOpen ? "hidden sm:flex" : "flex"} min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-full border border-line bg-white font-semibold transition-colors hover:border-brand sm:px-5 lg:ml-auto`}
             >
               <House aria-hidden className="size-5" />
               <span className="sr-only sm:not-sr-only">Home</span>
             </Link>
+            <AccountButton />
           </div>
         </header>
         <main className="flex-1">

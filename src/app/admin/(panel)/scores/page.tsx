@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { AdminHead, Empty, Table } from "@/components/admin/page-parts";
 import { requireAdmin } from "@/lib/auth";
 import { loadCatalog } from "@/lib/catalog-data";
@@ -12,7 +13,7 @@ export default async function PracticeScores() {
   const [rows, { exams }] = await Promise.all([latestPractice(LIMIT), loadCatalog()]);
   return (
     <>
-      <AdminHead title="Practice scores" text={`The latest ${LIMIT} practice tests. Students type their own name, so two students can have the same one.`} />
+      <AdminHead title="Practice scores" text={`The latest ${LIMIT} practice tests. A name with a link has an account. Other visitors typed their own name.`} />
       {rows.length === 0 ? (
         <Empty>No student has submitted a practice test yet.</Empty>
       ) : (
@@ -21,7 +22,7 @@ export default async function PracticeScores() {
             const found = findTest(exams, r.testId);
             return (
               <tr key={r.id}>
-                <th scope="row" className="py-3 font-semibold">{r.name}</th>
+                <th scope="row" className="py-3 font-semibold">{r.studentId ? <Link href={`/admin/students/${r.studentId}`} className="underline underline-offset-4">{r.name}</Link> : r.name}</th>
                 <td>
                   {found ? found.test.title : (r.title ?? "Removed test")}
                   {found && <span className="block text-sm text-muted">{found.exam.name} {found.stage.name}</span>}

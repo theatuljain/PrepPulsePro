@@ -172,6 +172,10 @@ export function publicPaper({ meta, sections }: FullPaper): Paper {
   };
 }
 
+/** Keeps only real option numbers from what the browser sent. */
+export const cleanAnswers = (input: Record<string, number>) =>
+  Object.fromEntries(Object.entries(input ?? {}).filter(([, v]) => Number.isInteger(v) && v >= 0 && v <= 4));
+
 export function grade(
   { meta, sections }: FullPaper,
   answers: Record<string, number>,

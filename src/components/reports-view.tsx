@@ -3,15 +3,15 @@
 import Link from "next/link";
 import { useState } from "react";
 import { findStage } from "@/lib/exams";
+import { percent } from "@/lib/progress";
 import { formatIst } from "@/lib/time";
 import type { TestRecord } from "@/types";
 import { num, pathFor } from "./exam/session";
+import { useAccount } from "./account";
 import { useCatalog } from "./catalog-context";
 import { useSession } from "./exam/use-session";
 import { countBy, ExamPills } from "./exam-pills";
 import { useStored } from "./stored";
-
-const percent = (part: number, whole: number) => (whole ? Math.round((part / whole) * 100) : 0);
 
 function formatTime(ms: number) {
   const minutes = Math.max(1, Math.round(ms / 60_000));
@@ -69,7 +69,7 @@ export function ReportsView() {
           <ul className="mt-4 divide-y divide-line rounded-2xl border border-line bg-white">
             {shown.map((r) => (
               <Row
-                key={r.at}
+                key={r.id ?? r.at}
                 record={r}
                 latest={history.find((h) => h.test.kind === r.test.kind && h.test.id === r.test.id) === r}
               />
@@ -107,7 +107,9 @@ export function ReportsView() {
 
 function Row({ record: r, latest }: { record: TestRecord; latest: boolean }) {
   // Solutions are kept only for the newest attempt of each test.
-  const open = useSession(r.test)?.result && latest;
+  const session = useSession(r.test);
+  const student = useAccount()?.student;
+  const open = latest && (session ? session.result : r.review && student);
   const { exams } = useCatalog();
   const place = findStage(exams, r.exam, r.stage);
   return (

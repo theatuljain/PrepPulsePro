@@ -2,10 +2,14 @@
 
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useState, useTransition } from "react";
+import { loginOpen } from "@/lib/site";
 import { formatIst, formatWait } from "@/lib/time";
 import { markText } from "@/lib/exams";
-import type { Lang, PaperMeta } from "@/types";
+import type { Lang, PaperMeta, TestRef } from "@/types";
+import { useAccount } from "../account";
+import { LoginLink } from "../login-link";
 import { useNow } from "../use-now";
 import { Marker, type Status } from "./marker";
 import { SscMark } from "./ssc-mark";
@@ -21,6 +25,7 @@ const states: [Status, string][] = [
 ];
 
 export function Instructions({
+  testRef,
   meta,
   schedule,
   last,
@@ -28,6 +33,7 @@ export function Instructions({
   initialLang = "en",
   onBegin,
 }: {
+  testRef: TestRef;
   meta: PaperMeta;
   schedule?: Schedule;
   /** Shown when this test was already taken in this browser. */
@@ -36,13 +42,21 @@ export function Instructions({
   initialLang?: Lang;
   onBegin: (name: string, lang: Lang) => Promise<string | null>;
 }) {
-  const [name, setName] = useState(initialName);
+  const account = useAccount();
+  const student = account?.student;
+  const path = usePathname();
+  const [typed, setName] = useState(initialName);
+  const name = student?.name ?? typed;
   const [lang, setLang] = useState(initialLang);
   const [agreed, setAgreed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const now = useNow(schedule?.now ?? 0);
   const waiting = schedule ? now < schedule.startAt : false;
+  /** Why this visitor cannot start. The server checks the same again. */
+  const locked = !loginOpen || !account || student?.phone ? null
+    : student ? "profile"
+    : testRef.kind === "live" || (account.guestTest && account.guestTest !== testRef.id) ? "login" : null;
   const closed = schedule ? now >= schedule.endAt : false;
   const standard = meta.screen === "standard";
   const save = standard ? "Save and next" : "Save & Next";
@@ -148,9 +162,23 @@ export function Instructions({
 
       {closed ? (
         <p className="mt-8 rounded-md bg-mist p-5 text-lg font-semibold">This live exam has ended.</p>
+      ) : locked ? (
+        <section className="mt-8 rounded-lg bg-mist p-5 sm:p-6">
+          <h2 className="text-2xl font-bold">{locked === "profile" ? "One step is left" : "Log in to take this test"}</h2>
+          <p className="mt-2 max-w-xl text-lg">
+            {locked === "profile"
+              ? "Add your mobile number and your exam. Then you can start this test."
+              : testRef.kind === "live"
+                ? "Live exams have a rank, so each student joins with an account. It is free."
+                : "You have used your free test without a login. An account is free, and it keeps your reports on every device."}
+          </p>
+          {locked === "profile"
+            ? <Link href={`/welcome?next=${encodeURIComponent(path)}`} className="btn btn-primary mt-5">Complete my profile</Link>
+            : <LoginLink className="btn btn-primary mt-5">Log in with Google</LoginLink>}
+        </section>
       ) : (
         <form onSubmit={submit} className="mt-8 rounded-lg bg-mist p-5 sm:p-6">
-          <label className="block max-w-sm font-semibold">
+          {student ? <p>You are taking this test as <strong>{student.name}</strong>.</p> : <label className="block max-w-sm font-semibold">
             Your name
             <input
               required
@@ -161,7 +189,7 @@ export function Instructions({
               className="field font-normal"
             />
             <span className="mt-1 block text-sm font-normal text-muted">Shown to others in the ranking of this test.</span>
-          </label>
+          </label>}
           {meta.hindi && (
             <label className="mt-5 block max-w-sm font-semibold">
               Language of the questions
@@ -183,7 +211,7 @@ export function Instructions({
             I have read the instructions and I am ready to begin.
           </label>
           {error && <p role="alert" className="mt-4 font-semibold text-skip">{error}</p>}
-          <button className="btn mt-5 bg-go text-white hover:bg-go-dark disabled:opacity-65" disabled={pending || waiting || !agreed || !name.trim()}>
+          <button className="btn mt-5 bg-go text-white hover:bg-go-dark disabled:opacity-65" disabled={pending || !account || waiting || !agreed || !name.trim()}>
             {waiting && schedule
               ? `Starts in ${formatWait(schedule.startAt - now)}`
               : pending

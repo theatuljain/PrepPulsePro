@@ -9,7 +9,7 @@ export default function ReportsPage() {
   return (
     <div className="max-w-[104rem] px-4 py-5 sm:px-8 sm:py-8">
       <SpaceTabs active="/reports" />
-      <PageHead title="My reports" text="Your scores, accuracy and time from every test taken in this browser." />
+      <PageHead title="My reports" text="Your scores, accuracy and time from every test you took." />
       <ReportsView />
     </div>
   );

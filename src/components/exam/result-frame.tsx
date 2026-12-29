@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { refreshLiveResult } from "@/app/actions";
+import { openResult } from "@/app/student-actions";
 import type { Result, TestRef } from "@/types";
+import { useAccount } from "../account";
 import { loadSession, pathFor, saveSession, type Session } from "./session";
 import { useSession } from "./use-session";
 
@@ -29,6 +31,29 @@ export function ResultGate({
   const session = useSession(testRef);
   const all = allTests(testRef, session);
   const { kind, id } = testRef;
+  const account = useAccount();
+  const missing = session !== undefined && !session?.result;
+  const fetched = missing && session === null && !!account?.student;
+  const [absent, setAbsent] = useState(false);
+
+  // A test that was taken on another device is in the account.
+  useEffect(() => {
+    if (!fetched) return;
+    let gone = false;
+    openResult({ kind, id })
+      .then((res) => {
+        if (gone) return;
+        if (!res.ok) return setAbsent(true);
+        const { name, attemptId, paper, answers, result, usedMs, at } = res;
+        const totalMs = paper.minutes * 60_000;
+        const opened = Object.fromEntries(Object.keys(answers).map((q) => [q, true]));
+        saveSession({ kind, id }, { name, attemptId, paper, answers, result, totalMs, deadline: at + totalMs - usedMs, current: 0, marked: {}, visited: opened });
+      })
+      .catch(() => !gone && setAbsent(true));
+    return () => {
+      gone = true;
+    };
+  }, [fetched, kind, id]);
 
   // Solutions of a live exam open later, so ask the server each time the page opens.
   useEffect(() => {
@@ -43,14 +68,14 @@ export function ResultGate({
       });
   }, [kind, id]);
 
-  if (session === undefined) return <p className="p-8 text-lg">Opening your result…</p>;
+  if (session === undefined || (missing && !account) || (fetched && !absent)) return <p className="p-8 text-lg">Opening your result…</p>;
   if (!session?.result) {
     return (
       <div className="max-w-[104rem] px-4 py-12 sm:px-8">
         <h1 className="text-3xl font-bold">No result here yet</h1>
         <p className="mt-2 max-w-xl text-lg text-muted">
-          Results are kept in the browser where you took the test. Take the test to see your{" "}
-          {page === "solutions" ? "solutions" : "analysis"}.
+          {account?.student ? "This result is not in your account." : "Results are kept in the browser where you took the test."}{" "}
+          Take the test to see your {page === "solutions" ? "solutions" : "analysis"}.
         </p>
         <div className="mt-6 flex flex-wrap gap-2.5">
           <Link href={testPath(testRef)} className="btn btn-pulse">Open the test</Link>

@@ -2,10 +2,13 @@
 
 import { randomUUID } from "node:crypto";
 import type { Collection, Filter } from "mongodb";
-import { grade, livePaper, practicePaper, publicPaper, solutionOf } from "@/lib/papers";
+import { cookies } from "next/headers";
+import { cleanAnswers, grade, livePaper, practicePaper, publicPaper, solutionOf } from "@/lib/papers";
 import { reportReasons } from "@/lib/report-reasons";
+import { loginOpen } from "@/lib/site";
 import { findLive, findQuestion, tables } from "@/lib/store";
-import type { Attempt, LiveExam, Paper, PracticeAttempt, Ranking, ReportReason, Result, Solution, TestRef } from "@/types";
+import { cookieOptions, currentStudent, GUEST } from "@/lib/student";
+import type { Attempt, LiveExam, Paper, PracticeAttempt, Ranking, ReportReason, Result, Solution, Student, TestRef } from "@/types";
 
 type Fail = { ok: false; error: string };
 export type StartResponse =
@@ -16,14 +19,31 @@ export type SubmitResponse = { ok: true; result: Result; attemptId?: string } | 
 const GRACE = 30_000;
 const fail = (error: string): Fail => ({ ok: false, error });
 
+/** A visitor can take one practice test without a login. Returns the reason when this one is not open to them. */
+async function closedFor(student: Student | null, ref: TestRef) {
+  if (!loginOpen || student?.phone) return null;
+  if (student) return "Complete your profile first. Add your mobile number and your exam.";
+  if (ref.kind === "live") return "Log in to join the live exam.";
+  const jar = await cookies();
+  const used = jar.get(GUEST)?.value;
+  if (used && used !== ref.id) return "Log in to take this test. Your free test without a login is used.";
+  if (!used) jar.set(GUEST, ref.id, { ...cookieOptions, maxAge: 365 * 86400 });
+  return null;
+}
+
 export async function startTest(ref: TestRef, name: string): Promise<StartResponse> {
+  const student = await currentStudent();
   if (ref.kind === "practice") {
     const paper = await practicePaper(String(ref.id));
     if (!paper) return fail("This test does not exist.");
+    const closed = await closedFor(student, ref);
+    if (closed) return fail(closed);
     return { ok: true, paper: publicPaper(paper), remaining: paper.meta.minutes * 60_000 };
   }
 
-  const cleanName = String(name).trim().slice(0, 60);
+  const closed = await closedFor(student, ref);
+  if (closed) return fail(closed);
+  const cleanName = student?.name ?? String(name).trim().slice(0, 60);
   if (!cleanName) return fail("Enter your name to join the live exam.");
   const live = await findLive(ref.id);
   const paper = live && (await livePaper(live));
@@ -31,18 +51,14 @@ export async function startTest(ref: TestRef, name: string): Promise<StartRespon
   const now = Date.now();
   if (now < live.startAt) return fail("This live exam has not started yet.");
   if (now >= live.endAt) return fail("This live exam has ended.");
-  const id = randomUUID();
-  const deadline = Math.min(now + live.minutes * 60_000, live.endAt);
-  await tables.attempts().insertOne({ _id: id, id, liveId: live.id, name: cleanName, startedAt: now, deadline });
-  return { ok: true, paper: publicPaper(paper), remaining: deadline - now, attemptId: id };
-}
-
-function cleanAnswers(input: Record<string, number>) {
-  return Object.fromEntries(
-    Object.entries(input ?? {}).filter(
-      ([, v]) => Number.isInteger(v) && v >= 0 && v <= 4,
-    ),
-  );
+  // A student has one attempt in a live exam. Opening it on another device continues the same clock.
+  const id = student ? `${live.id}:${student.id}` : randomUUID();
+  const fresh = { id, liveId: live.id, studentId: student?.id, name: cleanName, startedAt: now, deadline: Math.min(now + live.minutes * 60_000, live.endAt) };
+  const attempt = await tables.attempts().findOneAndUpdate({ _id: id }, { $setOnInsert: fresh }, { upsert: true, returnDocument: "after" });
+  if (!attempt) return fail("The live exam could not be opened. Try again.");
+  if (attempt.submittedAt) return fail("You have already submitted this live exam. Your result is in My reports.");
+  if (attempt.deadline <= now) return fail("Your time for this live exam has ended.");
+  return { ok: true, paper: publicPaper(paper), remaining: attempt.deadline - now, attemptId: id };
 }
 
 /** Live attempts that count for the rank: submitted, and in time. */
@@ -64,17 +80,22 @@ async function liveResult(live: LiveExam, attempt: Attempt): Promise<Result> {
 }
 
 /** Keeps the latest score of one student for ranking. A test still works if saving fails. */
-async function savePractice(testId: string, title: string, name: string, result: Result, attemptId?: string) {
+async function savePractice(testId: string, title: string, name: string, result: Result, student: Student | null, attemptId?: string) {
   try {
     const score = {
       title,
-      name: name.trim().slice(0, 60) || "Student",
+      name: student?.name || name.trim().slice(0, 60) || "Student",
       score: result.score,
       max: result.max,
       submittedAt: Date.now(),
     };
+    if (student) {
+      const id = `${testId}:${student.id}`;
+      await tables.practice().updateOne({ _id: id }, { $set: { ...score, id, testId, studentId: student.id } }, { upsert: true });
+      return id;
+    }
     if (attemptId) {
-      const old = await tables.practice().updateOne({ _id: attemptId, testId }, { $set: score });
+      const old = await tables.practice().updateOne({ _id: attemptId, testId, studentId: { $exists: false } }, { $set: score });
       if (old.matchedCount) return attemptId;
     }
     const id = randomUUID();
@@ -124,7 +145,7 @@ export async function submitTest(
     const paper = await practicePaper(String(ref.id), { hidden: true });
     if (!paper) return fail("This test does not exist.");
     const result = grade(paper, clean, true);
-    const saved = await savePractice(String(ref.id), `${paper.meta.title}, ${paper.meta.subtitle}`, String(name), result, attemptId && String(attemptId));
+    const saved = await savePractice(String(ref.id), `${paper.meta.title}, ${paper.meta.subtitle}`, String(name), result, await currentStudent(), attemptId && String(attemptId));
     return { ok: true, result, attemptId: saved };
   }
   const mine = { _id: String(attemptId), liveId: String(ref.id) };

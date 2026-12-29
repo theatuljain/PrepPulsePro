@@ -1,8 +1,9 @@
 "use client";
 
-import { Bookmark, BookmarkCheck, CalendarClock, ChartColumn, ClipboardCheck, GraduationCap, Newspaper, UserRound, type LucideIcon } from "lucide-react";
+import { Bookmark, BookmarkCheck, CalendarClock, ChartColumn, ClipboardCheck, GraduationCap, LayoutDashboard, Newspaper, RotateCcw, UserRound, UserRoundCog, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { loginOpen } from "@/lib/site";
 
 type NavLink = { label: string; href: string; icon: LucideIcon; paths: string[] };
 
@@ -14,14 +15,22 @@ const links: NavLink[] = [
 ];
 
 const mine: NavLink[] = [
+  { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard, paths: ["/dashboard"] },
   { label: "My reports", href: "/reports", icon: ChartColumn, paths: ["/reports", "/analysis"] },
   { label: "Saved tests", href: "/saved-tests", icon: BookmarkCheck, paths: ["/saved-tests"] },
   { label: "Saved questions", href: "/saved", icon: Bookmark, paths: ["/saved"] },
+  // These two need an account.
+  ...(loginOpen
+    ? [
+        { label: "My mistakes", href: "/mistakes", icon: RotateCcw, paths: ["/mistakes"] },
+        { label: "Profile", href: "/profile", icon: UserRoundCog, paths: ["/profile"] },
+      ]
+    : []),
 ];
 
 /** Small screens have room for one more tab, so these pages share it. */
 const mySpace: NavLink = {
-  label: "My space", href: "/reports", icon: UserRound, paths: mine.flatMap((l) => l.paths),
+  label: "My space", href: "/dashboard", icon: UserRound, paths: mine.flatMap((l) => l.paths),
 };
 
 type Place = "side" | "bottom" | "top";
@@ -82,13 +91,13 @@ function List({ place, path, items }: { place: Place; path: string; items: NavLi
 /** Switches between the My space pages where the sidebar is hidden. */
 export function SpaceTabs({ active }: { active: string }) {
   return (
-    <nav aria-label="My space" className="mb-4 grid grid-cols-3 rounded-xl border border-line bg-white p-1 lg:hidden">
+    <nav aria-label="My space" className="mb-4 flex gap-1 overflow-x-auto rounded-xl border border-line bg-white p-1 [scrollbar-width:thin] lg:hidden">
       {mine.map(({ label, href }) => (
         <Link
           key={href}
           href={href}
           aria-current={href === active ? "page" : undefined}
-          className={`flex min-h-11 items-center justify-center rounded-lg px-1 text-center text-sm leading-tight font-semibold sm:text-base ${
+          className={`flex min-h-11 shrink-0 items-center rounded-lg px-3.5 font-semibold whitespace-nowrap ${
             href === active ? "bg-brand text-white" : ""
           }`}
         >

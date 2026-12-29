@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  BookOpen, CalendarClock, ChartColumn, ClipboardList, FileSpreadsheet, Flag, FolderTree, GraduationCap, LayoutDashboard, LibraryBig, Menu, Newspaper, Trophy, UserRoundCog, X,
+  BookOpen, CalendarClock, ChartColumn, ClipboardList, FileSpreadsheet, Flag, FolderTree, GraduationCap, LayoutDashboard, LibraryBig, Menu, Newspaper, Trophy, UserRoundCog, Users, X,
   type LucideIcon,
 } from "lucide-react";
 import Image from "next/image";
@@ -31,6 +31,7 @@ const groups: { title: string; links: [string, string, LucideIcon][] }[] = [
   {
     title: "Students",
     links: [
+      ["Students", "/admin/students", Users],
       ["Live results", "/admin/results", Trophy],
       ["Practice scores", "/admin/scores", ChartColumn],
       ["Question reports", "/admin/reports", Flag],

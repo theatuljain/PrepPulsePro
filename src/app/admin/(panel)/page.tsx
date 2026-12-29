@@ -2,13 +2,13 @@ import { CalendarPlus, ChevronRight, CircleCheck, FileUp, Flag } from "lucide-re
 import Link from "next/link";
 import { AdminHead } from "@/components/admin/page-parts";
 import { requireAdmin } from "@/lib/auth";
-import { countPractice, listAffairs, listAttempts, listLive, listReports } from "@/lib/store";
+import { countPractice, listAffairs, listAttempts, listLive, listReports, tables } from "@/lib/store";
 import { currentTime, formatIst, monthName, thisMonth } from "@/lib/time";
 
 export default async function Dashboard() {
   const { username } = await requireAdmin();
-  const [live, attempts, reports, affairs, practice] = await Promise.all([
-    listLive(), listAttempts(), listReports(), listAffairs(), countPractice(),
+  const [live, attempts, reports, affairs, practice, students] = await Promise.all([
+    listLive(), listAttempts(), listReports(), listAffairs(), countPractice(), tables.students().estimatedDocumentCount(),
   ]);
   const now = currentTime();
   const month = thisMonth();
@@ -43,14 +43,15 @@ export default async function Dashboard() {
         </Link>
       </AdminHead>
 
-      <dl className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-5">
         {[
+          ["Students with an account", students, "/admin/students"],
           ["Live exams open now", open.length, "/admin/live"],
           ["Students writing now", attempts.filter((a) => !a.submittedAt && a.deadline > now).length, "/admin/results"],
           ["Live tests submitted", submitted.length, "/admin/results"],
           ["Practice tests submitted", practice, "/admin/scores"],
         ].map(([label, value, href]) => (
-          <div key={label} className="panel relative flex flex-col justify-between gap-3 p-4 transition-colors hover:border-ink sm:p-5">
+          <div key={label} className="panel relative flex flex-col justify-between gap-3 p-4 transition-colors hover:border-ink last:odd:col-span-2 sm:p-5 xl:last:odd:col-span-1">
             <dt><Link href={String(href)} className="after:absolute after:inset-0">{label}</Link></dt>
             <dd className="font-heading text-3xl font-bold tabular-nums sm:text-4xl">{value}</dd>
           </div>

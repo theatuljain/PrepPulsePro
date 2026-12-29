@@ -6,6 +6,8 @@ export const SAVED = "ppp:saved";
 
 export type Session = {
   name: string;
+  /** A new id for each attempt. Missing in tests saved by an older version of the site. */
+  run?: string;
   attemptId?: string;
   paper: Paper;
   deadline: number;

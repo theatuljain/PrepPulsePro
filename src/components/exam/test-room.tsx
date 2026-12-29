@@ -7,6 +7,7 @@ import { startTest } from "@/app/actions";
 import type { Lang, PaperMeta, Result, TestRef } from "@/types";
 import { Instructions, type Schedule } from "./instructions";
 import { Runner } from "./runner";
+import { syncAccount, useAccount } from "../account";
 import { changeStored } from "../stored";
 import { loadSession, num, pathFor, placeOf, saveSession, type Session } from "./session";
 import { SscRunner } from "./ssc-runner";
@@ -22,14 +23,14 @@ export function TestRoom(props: Props) {
 }
 
 /** Every attempt is kept for My reports, also when the same test is taken again. */
-function addToHistory(test: TestRef, { paper, deadline, totalMs, skippedMs = 0 }: Session, result: Result) {
+function addToHistory(test: TestRef, { run, paper, deadline, totalMs, skippedMs = 0 }: Session, result: Result) {
   const { score, max, correct, wrong, unattempted, sections } = result;
   const total = totalMs ?? paper.minutes * 60_000;
   const at = Date.now();
   const record = {
     test, title: paper.title, ...placeOf(test, paper),
     score, max, correct, wrong, unattempted, sections,
-    usedMs: Math.min(Math.max(total - skippedMs - (deadline - at), 0), total), at,
+    usedMs: Math.min(Math.max(total - skippedMs - (deadline - at), 0), total), at, id: run,
   };
   changeStored("ppp:history", (list) => [record, ...list].slice(0, 300));
 }
@@ -39,6 +40,7 @@ function Room({ testRef, meta, schedule }: Props) {
   const [session, setSession] = useState<Session | null>(() => loadSession(testRef));
   const [leaving, setLeaving] = useState(false);
   const result = session?.result;
+  const account = useAccount();
 
   // Next can bring this page back from memory when the student returns to it.
   useEffect(() => () => setLeaving(false), []);
@@ -56,9 +58,12 @@ function Room({ testRef, meta, schedule }: Props) {
   async function begin(name: string, lang: Lang) {
     const res = await startTest(testRef, name);
     if (!res.ok) return res.error;
+    // The free test without a login is used now, and the other tests need to know.
+    if (!account?.student) void syncAccount();
     const first = res.paper.paper[0].questions[0].id;
     update({
-      name,
+      name: account?.student?.name ?? name,
+      run: crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`,
       lang,
       // Keeping the id replaces the old score of this student in the ranking.
       attemptId: res.attemptId ?? session?.attemptId,
@@ -84,6 +89,7 @@ function Room({ testRef, meta, schedule }: Props) {
   }
   return (
     <Instructions
+      testRef={testRef}
       meta={meta}
       schedule={schedule}
       onBegin={begin}

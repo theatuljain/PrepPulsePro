@@ -9,7 +9,7 @@ export default function SavedTestsPage() {
   return (
     <div className="max-w-[104rem] px-4 py-5 sm:px-8 sm:py-8">
       <SpaceTabs active="/saved-tests" />
-      <PageHead title="Saved tests" text="Mock tests and previous year papers you saved in this browser, arranged by exam." />
+      <PageHead title="Saved tests" text="Mock tests and previous year papers you saved, arranged by exam." />
       <SavedTestsView />
     </div>
   );

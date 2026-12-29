@@ -9,7 +9,7 @@ export default function SavedPage() {
   return (
     <div className="max-w-[104rem] px-4 py-5 sm:px-8 sm:py-8">
       <SpaceTabs active="/saved" />
-      <PageHead title="Saved questions" text="Questions you saved in this browser, arranged by exam, stage and subject." />
+      <PageHead title="Saved questions" text="Questions you saved, arranged by exam, stage and subject." />
       <SavedView />
     </div>
   );

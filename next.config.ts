@@ -5,6 +5,8 @@ const nextConfig: NextConfig = {
   // Hides the round N button on localhost. Errors are still shown.
   devIndicators: false,
   cacheComponents: true,
+  // Pages in the browser also need to know if students can log in. The key itself stays on the server.
+  env: { LOGIN_OPEN: process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET ? "1" : "" },
   // The question form of the admin panel can send several pictures.
   experimental: { serverActions: { bodySizeLimit: "4mb" } },
   partialPrefetching: true,

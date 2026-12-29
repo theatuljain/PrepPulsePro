@@ -1,6 +1,6 @@
 import "server-only";
 import { MongoClient, type Binary, type Collection } from "mongodb";
-import type { Affair, Attempt, BankQuestion, LiveExam, PaperRow, PracticeAttempt, QuestionReport } from "@/types";
+import type { Affair, Attempt, BankQuestion, LiveExam, Mistake, PaperRow, PracticeAttempt, QuestionReport, SavedQuestion, Student, TestRecord } from "@/types";
 import type { CategoryRow, ExamRow, SubjectRow } from "./exams";
 
 /** All saved data is in MongoDB. The address is MONGODB_URI in .env.local, or in the hosting settings. */
@@ -39,6 +39,15 @@ export const tables = {
   papers: () => table<PaperRow>("papers"),
   /** Pictures of questions. They are small, so they are kept in the database. */
   images: () => table<{ paper: string; type: string; data: Binary }>("images"),
+  students: () => table<Student>("students"),
+  /** The _id is a hash of the login cookie. MongoDB removes a row by itself after expiresAt. */
+  sessions: () => table<{ studentId: string; expiresAt: Date }>("sessions"),
+  /** Finished tests of students who are logged in. The _id is the student and the attempt. */
+  records: () => table<TestRecord & { studentId: string; answers?: Record<string, number> }>("records"),
+  /** Saved tests and questions. The _id is the student, the list and the item. */
+  saved: () => table<{ studentId: string; list: "tests" | "questions"; savedAt: number; id: string; question?: SavedQuestion }>("saved"),
+  /** The _id is the student and the question. */
+  mistakes: () => table<Mistake>("mistakes"),
 };
 
 export const findAdmin = () => tables.admin().findOne({ _id: "admin" });

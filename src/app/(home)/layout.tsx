@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { AccountButton } from "@/components/account-button";
 import { CatalogProvider } from "@/components/catalog-context";
 import { SearchForm } from "@/components/search-form";
 import { SiteFooter } from "@/components/site-footer";
@@ -23,6 +24,7 @@ export default async function HomeLayout({ children }: { children: React.ReactNo
           <Link href="/exams" className="btn btn-pulse hidden shrink-0 xl:inline-flex">
             Start free
           </Link>
+          <AccountButton />
         </div>
       </header>
       <main className="flex-1">

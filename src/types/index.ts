@@ -119,6 +119,8 @@ export type PracticeAttempt = {
   testId: string;
   /** The name of the test, so it can still be read after the exam is deleted. */
   title?: string;
+  /** Missing when it was taken without a login. */
+  studentId?: string;
   name: string;
   score: number;
   max: number;
@@ -135,6 +137,8 @@ export type Ranking = {
 export type Attempt = {
   id: string;
   liveId: string;
+  /** Missing when it was taken without a login. */
+  studentId?: string;
   name: string;
   startedAt: number;
   deadline: number;
@@ -168,10 +172,10 @@ export type Affair = {
   uploadedAt: number;
 };
 
-/** A practice test the student saved, kept in the browser. */
+/** A practice test the student saved. */
 export type SavedTest = { id: string; savedAt: number };
 
-/** A question the student saved, kept in the browser. */
+/** A question the student saved. */
 export type SavedQuestion = Question & {
   exam: string;
   stage: string;
@@ -182,12 +186,68 @@ export type SavedQuestion = Question & {
   savedAt: number;
 };
 
-/** One finished test in the student's own report, kept in the browser. */
+/** One finished test in the student's own report. */
 export type TestRecord = Pick<Result, "score" | "max" | "correct" | "wrong" | "unattempted" | "sections"> & {
   test: TestRef;
   title: string;
   exam: string;
   stage: string;
   usedMs: number;
+  at: number;
+  /** One id for each attempt. Missing in tests saved by an older version of the site. */
+  id?: string;
+  /** The answers are in the account, so the solutions open on any device. */
+  review?: boolean;
+};
+
+/** A student who logs in with Google. */
+export type Student = {
+  id: string;
+  googleId?: string;
+  /** In small letters. No two students have the same one. */
+  email: string;
+  name: string;
+  /** Ten digits. Missing until the student completes the profile. */
+  phone?: string;
+  /** The exam the student prepares for. */
+  target?: string;
+  createdAt: number;
+  lastSeenAt: number;
+  /** Goes up with every change of the saved lists, so a browser knows when to read them again. */
+  rev: number;
+  blocked?: boolean;
+};
+
+/** What the student's own browser knows about the student. */
+export type StudentInfo = Pick<Student, "id" | "name" | "email" | "phone" | "target">;
+
+/** The lists of a student that every device shows. */
+export type StudentLists = { history: TestRecord[]; tests: SavedTest[]; questions: SavedQuestion[] };
+
+/** The answer of /account/me. */
+export type Account = {
+  student: StudentInfo | null;
+  /** The one test this visitor started without a login. */
+  guestTest?: string;
+  rev?: number;
+  /** Missing when the browser already has the newest lists. */
+  lists?: StudentLists;
+};
+
+/** One change of a list, sent from the browser to the account. */
+export type Change =
+  | { list: "tests"; id: string; savedAt?: number }
+  | { list: "questions"; id: string; exam: string; stage: string; test: TestRef; source: string; lang?: Lang; savedAt?: number }
+  | { list: "history"; record: TestRecord; answers?: Record<string, number> };
+
+/** A question the student answered wrong and has not corrected yet. */
+export type Mistake = {
+  studentId: string;
+  questionId: string;
+  exam: string;
+  stage: string;
+  subject: string;
+  /** The test it was last wrong in. */
+  source: string;
   at: number;
 };
