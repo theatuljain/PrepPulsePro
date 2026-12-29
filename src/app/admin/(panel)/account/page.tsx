@@ -7,7 +7,7 @@ export default async function Account() {
   const { username } = await requireAdmin();
   return (
     <>
-      <AdminHead title="My account" text="Change your admin ID or password whenever you like. This logs out every other device." />
+      <AdminHead title="My account" text="Change your admin ID, your password, or both. This logs out every other device." />
       <div className="panel max-w-lg p-6 pt-0">
         <CredentialsForm action={changeAccount} mode="change" username={username} />
       </div>

@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import type { FormState } from "@/app/admin/actions";
+import { PasswordField } from "./password-field";
 
 export function CredentialsForm({
   action,
@@ -21,28 +22,20 @@ export function CredentialsForm({
         <input name="username" required defaultValue={username} autoComplete="username" className="field font-normal" />
       </label>
       {mode === "change" && (
-        <label className="block font-semibold">
-          Current password
-          <input name="current" type="password" required autoComplete="current-password" className="field font-normal" />
-        </label>
+        <PasswordField label="Current password" name="current" required autoComplete="current-password" />
       )}
-      <label className="block font-semibold">
-        {mode === "change" ? "New password" : "Password"}
-        <input
-          name="password"
-          type="password"
-          required
-          minLength={mode === "login" ? undefined : 8}
-          autoComplete={mode === "login" ? "current-password" : "new-password"}
-          className="field font-normal"
-        />
-        {mode !== "login" && <span className="text-sm font-normal text-muted">At least 8 characters</span>}
-      </label>
+      <PasswordField
+        label={mode === "change" ? "New password" : "Password"}
+        name="password"
+        required={mode !== "change"}
+        minLength={mode === "login" ? undefined : 8}
+        autoComplete={mode === "login" ? "current-password" : "new-password"}
+        hint={
+          { login: undefined, setup: "At least 8 characters", change: "At least 8 characters. Leave empty to keep your current password." }[mode]
+        }
+      />
       {mode !== "login" && (
-        <label className="block font-semibold">
-          Repeat password
-          <input name="repeat" type="password" required autoComplete="new-password" className="field font-normal" />
-        </label>
+        <PasswordField label="Repeat password" name="repeat" required={mode === "setup"} autoComplete="new-password" />
       )}
       {state.error && <p role="alert" className="font-semibold text-skip">{state.error}</p>}
       {state.done && <p role="status" className="font-semibold text-done">{state.done}</p>}

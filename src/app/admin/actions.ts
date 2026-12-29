@@ -61,14 +61,18 @@ export async function logout() {
 export async function changeAccount(_: FormState, form: FormData): Promise<FormState> {
   await requireAdmin();
   const username = text(form, "username");
-  const password = raw(form, "password");
-  const problem = credentialProblem(username, password, raw(form, "repeat"));
+  const current = raw(form, "current").slice(0, 200);
+  const repeat = raw(form, "repeat");
+  const typed = raw(form, "password");
+  const admin = await findAdmin();
+  if (!admin || !checkPassword(current, admin.salt, admin.hash))
+    return { error: "The current password is wrong." };
+  // Both new password boxes left empty: only the admin ID changes.
+  const keep = !typed && !repeat;
+  const problem = credentialProblem(username, keep ? current : typed, keep ? current : repeat);
   if (problem) return { error: problem };
   const secret = randomBytes(32).toString("hex");
-  const admin = await findAdmin();
-  if (!admin || !checkPassword(raw(form, "current").slice(0, 200), admin.salt, admin.hash))
-    return { error: "The current password is wrong." };
-  await tables.admin().updateOne({ _id: "admin" }, { $set: { username, ...hashPassword(password), secret } });
+  await tables.admin().updateOne({ _id: "admin" }, { $set: { username, secret, ...(keep ? {} : hashPassword(typed)) } });
   await openSession(secret);
   return { done: "Login details changed. Other devices have been logged out." };
 }
