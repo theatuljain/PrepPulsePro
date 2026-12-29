@@ -7,10 +7,12 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "admin:reset": "node scripts/reset-admin.mjs"
+    "db:setup": "node --env-file=.env.local scripts/setup-db.mjs",
+    "admin:reset": "node --env-file=.env.local scripts/reset-admin.mjs"
   },
   "dependencies": {
     "lucide-react": "^1.96.0",
+    "mongodb": "^7.10.1",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1"

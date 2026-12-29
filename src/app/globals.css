@@ -69,6 +69,9 @@ dialog::backdrop {
   .card {
     @apply rounded-2xl border border-line bg-white transition hover:border-brand hover:shadow-[0_12px_28px_-10px_rgb(15_61_62/0.18)];
   }
+  .panel {
+    @apply rounded-2xl border border-line bg-white;
+  }
   /* Dark green panels with the fine dot pattern */
   .dots {
     background-color: var(--color-ink);

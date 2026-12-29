@@ -5,7 +5,7 @@ import { AffairsList } from "@/components/affairs-list";
 import { PageHead } from "@/components/page-head";
 import { TestRow } from "@/components/test-row";
 import { exams, SECTIONAL } from "@/lib/exams";
-import { readDb } from "@/lib/store";
+import { listAffairs } from "@/lib/store";
 import { thisMonth } from "@/lib/time";
 
 export const metadata: Metadata = { title: "Current affairs" };
@@ -45,6 +45,5 @@ export default function CurrentAffairsPage() {
 
 async function Months() {
   await connection();
-  const { affairs = [] } = await readDb();
-  return <AffairsList affairs={affairs.toSorted((a, b) => b.uploadedAt - a.uploadedAt)} month={thisMonth()} />;
+  return <AffairsList affairs={await listAffairs()} month={thisMonth()} />;
 }

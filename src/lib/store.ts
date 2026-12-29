@@ -1,62 +1,50 @@
 import "server-only";
-import { promises as fs } from "node:fs";
-import path from "node:path";
+import { MongoClient, type Collection } from "mongodb";
 import type { Affair, Attempt, LiveExam, PracticeAttempt, QuestionReport } from "@/types";
 
-/**
- * Prototype storage: one JSON file on this computer.
- * Replace with a real database before hosting the site online.
- */
-type Db = {
-  admin: { username: string; salt: string; hash: string; secret: string } | null;
-  live: LiveExam[];
-  attempts: Attempt[];
-  practice?: PracticeAttempt[];
-  reports?: QuestionReport[];
-  affairs?: Affair[];
+/** All saved data is in MongoDB. The address is MONGODB_URI in .env.local, or in the hosting settings. */
+type Admin = { username: string; salt: string; hash: string; secret: string };
+type Row<T> = T & { _id: string };
+
+// Kept across reloads, so the site does not open a new connection each time.
+const shared = globalThis as unknown as { mongo?: MongoClient };
+
+function table<T>(name: string): Collection<Row<T>> {
+  const uri = process.env.MONGODB_URI;
+  if (!uri) throw new Error("MONGODB_URI is not set, so nothing can be read or saved.");
+  shared.mongo ??= new MongoClient(uri, {
+    ignoreUndefined: true,
+    maxPoolSize: 10,
+    serverSelectionTimeoutMS: 10_000,
+  });
+  return shared.mongo.db().collection<Row<T>>(name);
+}
+
+/** Each row's _id is its own id, so the database refuses duplicates. */
+export const tables = {
+  /** At most one row, with the _id "admin". */
+  admin: () => table<Admin>("admin"),
+  live: () => table<LiveExam>("live"),
+  attempts: () => table<Attempt>("attempts"),
+  practice: () => table<PracticeAttempt>("practice"),
+  /** The _id is the question id and the reason. */
+  reports: () => table<QuestionReport>("reports"),
+  affairs: () => table<Affair>("affairs"),
 };
 
-/** Set DATA_DIR to keep test data away from the real file. */
-export const dataDir = process.env.DATA_DIR ?? path.join(process.cwd(), "data");
-const file = path.join(dataDir, "db.json");
+export const findAdmin = () => tables.admin().findOne({ _id: "admin" });
+export const findLive = (id: string) => tables.live().findOne({ _id: String(id) });
+export const listLive = () => tables.live().find().toArray();
+export const listReports = () => tables.reports().find().toArray();
+export const listAffairs = () => tables.affairs().find().sort({ uploadedAt: -1 }).toArray();
+export const countJoined = (liveId: string) => tables.attempts().countDocuments({ liveId: String(liveId) });
 
-export async function readDb(): Promise<Db> {
-  try {
-    return JSON.parse(await fs.readFile(file, "utf8")) as Db;
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
-      return { admin: null, live: [], attempts: [] };
-    }
-    throw error;
-  }
-}
+/** Every live exam attempt for the admin pages, without the chosen options. */
+export const listAttempts = () =>
+  tables.attempts().find().project<Omit<Attempt, "answers">>({ _id: 0, answers: 0 }).toArray();
 
-/** Windows refuses to replace a file while another request reads it, so try again shortly. */
-async function replaceFile() {
-  for (let attempt = 1; ; attempt++) {
-    try {
-      return await fs.rename(`${file}.tmp`, file);
-    } catch (error) {
-      const { code = "" } = error as NodeJS.ErrnoException;
-      if (attempt === 20 || !["EPERM", "EACCES", "EBUSY"].includes(code)) throw error;
-      await new Promise((done) => setTimeout(done, attempt * 5));
-    }
-  }
-}
-
-// Shared across bundles so two writes never overlap.
-const shared = globalThis as unknown as { dbQueue?: Promise<unknown> };
-
-/** Runs one change at a time and writes the file atomically. */
-export function updateDb<T>(change: (db: Db) => T | Promise<T>): Promise<T> {
-  const run = (shared.dbQueue ?? Promise.resolve()).then(async () => {
-    const db = await readDb();
-    const value = await change(db);
-    await fs.mkdir(path.dirname(file), { recursive: true });
-    await fs.writeFile(`${file}.tmp`, JSON.stringify(db, null, 2));
-    await replaceFile();
-    return value;
-  });
-  shared.dbQueue = run.catch(() => undefined);
-  return run;
-}
+export const countPractice = () => tables.practice().countDocuments();
+export const latestPractice = (limit: number) => tables.practice().find().sort({ submittedAt: -1 }).limit(limit).toArray();
+/** How often each practice test was submitted. The _id is the test id. */
+export const practiceCounts = () =>
+  tables.practice().aggregate<{ _id: string; count: number }>([{ $group: { _id: "$testId", count: { $sum: 1 } } }]).toArray();

@@ -1,13 +1,14 @@
 import { solveReport } from "@/app/admin/actions";
+import { AdminHead, Empty } from "@/components/admin/page-parts";
 import { requireAdmin } from "@/lib/auth";
 import { findQuestion } from "@/lib/questions";
 import { reportReasons } from "@/lib/report-reasons";
-import { readDb } from "@/lib/store";
+import { listReports } from "@/lib/store";
 import { formatIst } from "@/lib/time";
 
 export default async function QuestionReports() {
   await requireAdmin();
-  const { reports = [] } = await readDb();
+  const reports = await listReports();
   const questions = Object.values(Object.groupBy(reports, (r) => r.questionId))
     .flatMap((rows = []) => {
       const latest = rows.toSorted((a, b) => b.lastAt - a.lastAt)[0];
@@ -18,12 +19,11 @@ export default async function QuestionReports() {
 
   return (
     <>
-      <h1 className="text-3xl font-bold">Question reports</h1>
-      <p className="mt-1 text-muted">Problems that students reported. The most reported question is first.</p>
-      {questions.length === 0 && <p className="mt-6">No question has been reported.</p>}
-      <ul className="mt-6 max-w-4xl space-y-5">
+      <AdminHead title="Question reports" text="Problems that students reported. The most reported question is first." />
+      {questions.length === 0 && <Empty>No question has been reported.</Empty>}
+      <ul className="space-y-5">
         {questions.map(({ question, rows, latest }) => (
-          <li key={question.id} className="rounded-lg border border-line p-5">
+          <li key={question.id} className="panel p-5">
             <ul className="flex flex-wrap gap-2">
               {rows.map((r) => (
                 <li key={r.reason} className="rounded-full bg-[#fdebe8] px-3 py-1 text-sm font-semibold text-[#a92c19]">

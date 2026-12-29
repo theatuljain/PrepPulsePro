@@ -46,6 +46,9 @@ const bank: Record<SubjectKey, BankQuestion[]> = {
   hindi: build("hindi", hindi),
 };
 
+/** All questions of a subject, with answers. Only for the admin. */
+export const bankOf = (key: SubjectKey) => bank[key];
+
 export const findQuestion = (id: string) =>
   Object.values(bank).flat().find((q) => q.id === id);
 

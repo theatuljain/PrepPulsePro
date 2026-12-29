@@ -3,9 +3,9 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
 import { removeAffairFile } from "@/lib/affairs";
-import { checkPassword, closeSession, hashPassword, openSession, requireAdmin } from "@/lib/auth";
+import { checkPassword, closeSession, hashPassword, openSession, requireAdmin, setupOpen } from "@/lib/auth";
 import { findStage } from "@/lib/exams";
-import { readDb, updateDb } from "@/lib/store";
+import { countJoined, findAdmin, findLive, tables } from "@/lib/store";
 import { fromIstInput } from "@/lib/time";
 
 export type FormState = { error?: string; done?: string };
@@ -23,23 +23,24 @@ function credentialProblem(username: string, password: string, repeat: string) {
 }
 
 export async function createAdmin(_: FormState, form: FormData): Promise<FormState> {
+  if (!setupOpen) return { error: "The admin account cannot be created on this website." };
   const username = text(form, "username");
   const password = raw(form, "password");
   const problem = credentialProblem(username, password, raw(form, "repeat"));
   if (problem) return { error: problem };
   const secret = randomBytes(32).toString("hex");
-  const created = await updateDb((db) => {
-    if (db.admin) return false;
-    db.admin = { username, ...hashPassword(password), secret };
-    return true;
-  });
-  if (!created) return { error: "An admin account already exists. Log in instead." };
+  try {
+    await tables.admin().insertOne({ _id: "admin", username, ...hashPassword(password), secret });
+  } catch (error) {
+    if ((error as { code?: unknown }).code !== 11000) throw error;
+    return { error: "An admin account already exists. Log in instead." };
+  }
   await openSession(secret);
   redirect("/admin");
 }
 
 export async function login(_: FormState, form: FormData): Promise<FormState> {
-  const { admin } = await readDb();
+  const admin = await findAdmin();
   const password = raw(form, "password").slice(0, 200);
   if (
     !admin ||
@@ -64,13 +65,10 @@ export async function changeAccount(_: FormState, form: FormData): Promise<FormS
   const problem = credentialProblem(username, password, raw(form, "repeat"));
   if (problem) return { error: problem };
   const secret = randomBytes(32).toString("hex");
-  const changed = await updateDb((db) => {
-    if (!db.admin || !checkPassword(raw(form, "current").slice(0, 200), db.admin.salt, db.admin.hash))
-      return false;
-    db.admin = { username, ...hashPassword(password), secret };
-    return true;
-  });
-  if (!changed) return { error: "The current password is wrong." };
+  const admin = await findAdmin();
+  if (!admin || !checkPassword(raw(form, "current").slice(0, 200), admin.salt, admin.hash))
+    return { error: "The current password is wrong." };
+  await tables.admin().updateOne({ _id: "admin" }, { $set: { username, ...hashPassword(password), secret } });
   await openSession(secret);
   return { done: "Login details changed. Other devices have been logged out." };
 }
@@ -98,53 +96,40 @@ export async function saveLive(_: FormState, form: FormData): Promise<FormState>
     return { error: `Keep the exam open for at least ${minutes} minutes, so students get the full time.` };
 
   const values = { title, exam, stage, set, minutes, startAt, endAt };
-  const problem = await updateDb((db) => {
-    if (!id) {
-      db.live.push({ id: randomUUID().slice(0, 8), ...values });
-      return null;
-    }
-    const live = db.live.find((l) => l.id === id);
-    if (!live) return "This live exam was removed.";
+  if (id) {
+    const live = await findLive(id);
+    if (!live) return { error: "This live exam was removed." };
     const paperChanged =
       live.exam !== exam || live.stage !== stage || live.set !== set || live.minutes !== minutes;
-    if (paperChanged && db.attempts.some((a) => a.liveId === id))
-      return "Students have already joined, so the exam, paper and duration cannot be changed.";
-    Object.assign(live, values);
-    return null;
-  });
-  if (problem) return { error: problem };
+    if (paperChanged && (await countJoined(id)))
+      return { error: "Students have already joined, so the exam, paper and duration cannot be changed." };
+    await tables.live().updateOne({ _id: id }, { $set: values });
+  } else {
+    const newId = randomUUID().slice(0, 8);
+    await tables.live().insertOne({ _id: newId, id: newId, ...values });
+  }
   redirect("/admin/live");
 }
 
 export async function solveReport(form: FormData) {
   await requireAdmin();
-  const id = text(form, "id");
-  await updateDb((db) => {
-    db.reports = db.reports?.filter((r) => r.questionId !== id);
-  });
+  await tables.reports().deleteMany({ questionId: text(form, "id") });
   redirect("/admin/reports");
 }
 
 export async function deleteAffair(form: FormData) {
   await requireAdmin();
   const id = text(form, "id");
-  const found = await updateDb((db) => {
-    const kept = db.affairs?.filter((a) => a.id !== id);
-    const removed = kept?.length !== db.affairs?.length;
-    db.affairs = kept;
-    return removed;
-  });
+  const { deletedCount } = await tables.affairs().deleteOne({ _id: id });
   // Only an id from our own list reaches the disk.
-  if (found) await removeAffairFile(id);
+  if (deletedCount) await removeAffairFile(id);
   redirect("/admin/current-affairs");
 }
 
 export async function deleteLive(form: FormData) {
   await requireAdmin();
   const id = text(form, "id");
-  await updateDb((db) => {
-    db.live = db.live.filter((l) => l.id !== id);
-    db.attempts = db.attempts.filter((a) => a.liveId !== id);
-  });
+  await tables.live().deleteOne({ _id: id });
+  await tables.attempts().deleteMany({ liveId: id });
   redirect("/admin/live");
 }

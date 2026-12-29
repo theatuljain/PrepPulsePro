@@ -36,7 +36,7 @@ export function AffairUpload({ current }: { current: string }) {
   }
 
   return (
-    <form onSubmit={upload} className="mt-6 grid max-w-3xl gap-5 rounded-lg border border-line p-5 sm:grid-cols-2">
+    <form onSubmit={upload} className="panel grid gap-5 p-5 sm:grid-cols-2">
       <label className="block font-semibold">
         Month
         <input type="month" required max={current} value={month} onChange={(e) => setMonth(e.target.value)} placeholder="2026-12" className="field font-normal" />

@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import Image from "next/image";
-import Link from "next/link";
+import { ExternalLink, LogOut } from "lucide-react";
 import { Suspense } from "react";
 import { AdminNav } from "@/components/admin/nav";
 import { requireAdmin } from "@/lib/auth";
+import { siteUrl } from "@/lib/site";
 import { logout } from "../actions";
 
 // These pages load as a whole, so the instant navigation check is not needed.
@@ -12,34 +12,45 @@ export const instant = false;
 export const metadata: Metadata = { title: "Admin", robots: { index: false } };
 
 export default function PanelLayout({ children }: { children: React.ReactNode }) {
+  const row = "flex min-h-11 w-full items-center gap-3 rounded-lg px-3 font-medium transition-colors hover:bg-white/10";
   return (
-    <Suspense fallback={<p className="p-8">Loading…</p>}>
-      <Panel>{children}</Panel>
-    </Suspense>
+    <div className="min-h-dvh bg-ivory lg:flex">
+      <AdminNav
+        footer={
+          <>
+            <a href={`${siteUrl}/`} target="_blank" className={row}>
+              <ExternalLink aria-hidden className="size-5" /> View website
+            </a>
+            <form action={logout}>
+              <button className={row}><LogOut aria-hidden className="size-5" /> Log out</button>
+            </form>
+          </>
+        }
+      />
+      <main className="min-w-0 flex-1 px-4 py-6 sm:px-8 sm:py-8">
+        <div className="mx-auto max-w-6xl">
+          <Suspense fallback={<Waiting />}>
+            <Checked>{children}</Checked>
+          </Suspense>
+        </div>
+      </main>
+    </div>
   );
 }
 
-async function Panel({ children }: { children: React.ReactNode }) {
-  const { username } = await requireAdmin();
+async function Checked({ children }: { children: React.ReactNode }) {
+  await requireAdmin();
+  return children;
+}
+
+function Waiting() {
   return (
-    <div className="flex min-h-dvh flex-col md:flex-row">
-      <div className="flex flex-col gap-3 border-b border-line bg-mist p-3 md:w-60 md:shrink-0 md:gap-8 md:border-r md:border-b-0 md:p-4">
-        <div className="flex items-center justify-between gap-3">
-          <Link href="/admin">
-            <Image src="/images/preppulsepro-logo.png" alt="PrepPulsePro admin" width={900} height={311} priority className="h-12 w-auto md:h-16" />
-          </Link>
-          <Link href="/" className="flex min-h-11 items-center underline md:hidden">View site</Link>
-        </div>
-        <AdminNav />
-        <div className="flex items-center justify-between gap-3 px-3 md:mt-auto md:block md:space-y-1">
-          <p className="truncate text-sm text-muted">Logged in as {username}</p>
-          <Link href="/" className="hidden min-h-11 items-center underline md:flex">View site</Link>
-          <form action={logout}>
-            <button className="min-h-11 underline">Log out</button>
-          </form>
-        </div>
+    <div role="status" aria-label="Loading">
+      <div className="h-9 w-56 rounded-lg bg-mist" />
+      <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {[1, 2, 3, 4].map((n) => <div key={n} className="h-28 rounded-2xl bg-mist" />)}
       </div>
-      <main className="min-w-0 flex-1 px-4 py-6 sm:px-8 sm:py-8">{children}</main>
+      <div className="mt-6 h-64 rounded-2xl bg-mist" />
     </div>
   );
 }

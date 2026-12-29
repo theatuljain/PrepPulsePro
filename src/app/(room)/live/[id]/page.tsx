@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { TestRoom } from "@/components/exam/test-room";
 import { livePaper } from "@/lib/papers";
-import { readDb } from "@/lib/store";
+import { findLive } from "@/lib/store";
 import { currentTime } from "@/lib/time";
 
 export const metadata: Metadata = { title: "Live exam" };
@@ -20,7 +20,7 @@ export default function LiveExamPage({ params }: PageProps<"/live/[id]">) {
 async function LiveRoom({ params }: { params: Promise<{ id: string }> }) {
   await connection();
   const { id } = await params;
-  const live = (await readDb()).live.find((l) => l.id === id);
+  const live = await findLive(id);
   const paper = live && livePaper(live);
   if (!live || !paper) notFound();
   return (

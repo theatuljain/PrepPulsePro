@@ -1,10 +1,10 @@
 import "server-only";
 import { livePaper } from "./papers";
-import { readDb } from "./store";
+import { listLive } from "./store";
 
 /** Live exams as the public pages show them, without any questions. */
 export async function liveItems() {
-  const { live } = await readDb();
+  const live = await listLive();
   return live.flatMap((l) => {
     const paper = livePaper(l);
     return paper

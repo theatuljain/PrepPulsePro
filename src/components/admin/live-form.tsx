@@ -29,7 +29,7 @@ export function LiveForm({
       setV({ ...v, [key]: e.target.value });
 
   return (
-    <form action={submit} className="mt-6 grid max-w-2xl gap-5 sm:grid-cols-2">
+    <form action={submit} className="panel grid max-w-3xl gap-5 p-5 sm:grid-cols-2 sm:p-6">
       <input type="hidden" name="id" value={v.id} />
       <label className="block font-semibold sm:col-span-2">
         Name shown to students

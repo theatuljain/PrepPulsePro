@@ -1,4 +1,5 @@
 import { LiveForm } from "@/components/admin/live-form";
+import { AdminHead } from "@/components/admin/page-parts";
 import { requireAdmin } from "@/lib/auth";
 import { paperOptions } from "@/lib/live-form";
 import { currentTime, toIstInput } from "@/lib/time";
@@ -8,7 +9,7 @@ export default async function NewLive() {
   const now = currentTime();
   return (
     <>
-      <h1 className="text-3xl font-bold">Schedule live exam</h1>
+      <AdminHead title="Schedule live exam" text="Students see it on the website as soon as you save it." />
       <LiveForm
         papers={paperOptions}
         initial={{

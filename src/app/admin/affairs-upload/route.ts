@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { NextRequest } from "next/server";
 import { removeAffairFile, saveAffairFile } from "@/lib/affairs";
 import { currentAdmin } from "@/lib/auth";
-import { updateDb } from "@/lib/store";
+import { tables } from "@/lib/store";
 import { currentTime, isMonth, MAX_PDF_MB, monthName, thisMonth } from "@/lib/time";
 
 const fail = (error: string, status = 400) => Response.json({ error }, { status });
@@ -26,9 +26,7 @@ export async function POST(request: NextRequest) {
   const id = randomUUID();
   try {
     await saveAffairFile(id, bytes);
-    await updateDb((db) => {
-      (db.affairs ??= []).push({ id, month, title, size: bytes.length, uploadedAt: currentTime() });
-    });
+    await tables.affairs().insertOne({ _id: id, id, month, title, size: bytes.length, uploadedAt: currentTime() });
   } catch (error) {
     console.error(error);
     await removeAffairFile(id).catch(() => {});
