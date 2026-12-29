@@ -1,37 +1,35 @@
 import "server-only";
-import type { LiveExam, Paper, PaperMeta, Result, SubjectKey } from "@/types";
+import type { BankQuestion, LiveExam, Paper, PaperMeta, Result, Solution } from "@/types";
 import { categoryHref } from "./catalog";
-import {
-  exams,
-  findStage,
-  fullSectionCount,
-  pyqYears,
-  SECTIONAL,
-  sectionalSubjects,
-  subjectName,
-  type Exam,
-  type Stage,
-} from "./exams";
-import { pyqPartMinutes } from "./tests";
-import { pick, type BankQuestion } from "./questions";
+import { getCatalog, getShown, questionsOf, questionsOfPaper } from "./catalog-data";
+import { FULL_SETS, findStage, fullParts, hasSamples, pyqYears, SECTIONAL, type Exam, type Stage, type StageSubject } from "./exams";
+import { pyqPartMinutes, stageTests } from "./tests";
 
 type FullPaper = {
   meta: PaperMeta;
-  sections: { key: SubjectKey; name: string; questions: BankQuestion[] }[];
+  sections: { key: string; name: string; questions: BankQuestion[] }[];
 };
 
-function assemble(
+/** Takes `count` questions starting at `offset`, wrapping around the bank. */
+async function pick(subject: string, count: number, offset: number) {
+  const all = await questionsOf(subject);
+  return Array.from({ length: Math.min(count, all.length) }, (_, i) => all[(offset + i) % all.length]);
+}
+
+async function assemble(
   exam: Exam,
   stage: Stage,
   base: Omit<PaperMeta, "exam" | "stage" | "screen" | "sections" | "marks" | "negative">,
-  parts: { key: SubjectKey; count: number }[],
+  parts: { subject: StageSubject; count: number }[],
   offset: number,
-): FullPaper {
-  const sections = parts.map(({ key, count }) => ({
-    key,
-    name: subjectName(stage, key),
-    questions: pick(key, count, offset),
-  }));
+): Promise<FullPaper> {
+  const sections = await Promise.all(
+    parts.map(async ({ subject, count }) => ({
+      key: subject.key,
+      name: subject.name,
+      questions: await pick(subject.key, count, offset),
+    })),
+  );
   return {
     meta: {
       ...base,
@@ -46,19 +44,49 @@ function assemble(
   };
 }
 
-const fullParts = (stage: Stage) =>
-  stage.subjects.map((key) => ({ key, count: fullSectionCount(stage) }));
+/** A paper that the admin uploaded, exactly as it is in the sheet. */
+async function uploadedPaper(exam: Exam, stage: Stage, id: string, subtitle: string, backHref: string): Promise<FullPaper | null> {
+  const row = stage.papers.find((p) => p.id === id);
+  if (!row) return null;
+  const all = await questionsOfPaper(id);
+  const sections = row.sections
+    .map((s) => ({ ...s, questions: all.filter((q) => q.subject === s.key) }))
+    .filter((s) => s.questions.length > 0);
+  if (sections.length === 0) return null;
+  const { sectionMinutes } = stage;
+  return {
+    meta: {
+      exam: exam.slug,
+      stage: stage.slug,
+      screen: exam.screen,
+      title: row.title,
+      subtitle,
+      minutes: row.minutes,
+      sectionMinutes: sectionMinutes && sections.length > 1 && sectionMinutes * sections.length === row.minutes ? sectionMinutes : undefined,
+      marks: row.marks,
+      negative: row.negative,
+      sections: sections.map((s) => ({ name: s.name, count: s.questions.length })),
+      note: row.held && `Paper of ${row.held}.`,
+      hindi: all.some((q) => q.hi) || undefined,
+      backHref,
+    },
+    sections,
+  };
+}
 
-/** Test ids look like cgl.pre.full.1, cgl.pre.sectional.maths, cgl.pre.pyq.2024, cgl.pre.pyq.2024.maths */
-export function practicePaper(id: string): FullPaper | null {
+/** Test ids look like cgl.pre.paper.1a2b3c4d for an uploaded paper, cgl.pre.full.1, cgl.pre.sectional.maths, cgl.pre.pyq.2024, cgl.pre.pyq.2024.maths */
+export async function practicePaper(id: string, { hidden = false } = {}): Promise<FullPaper | null> {
   const [examSlug, stageSlug, type, value, extra, more] = id.split(".");
-  const found = findStage(examSlug, stageSlug);
+  const { exams } = hidden ? await getCatalog() : await getShown();
+  const found = findStage(exams, examSlug, stageSlug);
   if (!found || more !== undefined || (extra !== undefined && type !== "pyq")) return null;
   const { exam, stage } = found;
   const subtitle = `${exam.name} ${stage.name} (${stage.official})`;
   const backHref = `${categoryHref(exam.category)}?exam=${exam.slug}&stage=${stage.slug}`;
 
-  if (type === "full" && (value === "1" || value === "2")) {
+  if (type === "paper") return uploadedPaper(exam, stage, value, subtitle, backHref);
+  if (type !== "sectional" && !hasSamples(stage)) return null;
+  if (type === "full" && FULL_SETS.some((n) => `${n}` === value)) {
     return assemble(
       exam,
       stage,
@@ -69,13 +97,13 @@ export function practicePaper(id: string): FullPaper | null {
   }
   if (type === "pyq" && pyqYears.some((y) => `${y}` === value)) {
     // A single subject has the same questions as that part of the year's full paper.
-    const parts = fullParts(stage).filter((p) => extra === undefined || p.key === extra);
+    const parts = fullParts(stage).filter((p) => extra === undefined || p.subject.key === extra);
     if (parts.length === 0) return null;
     return assemble(
       exam,
       stage,
       {
-        title: extra ? `${subjectName(stage, parts[0].key)}, ${value} style` : `${exam.name} ${value} style paper`,
+        title: extra ? `${parts[0].subject.name}, ${value} style` : `${exam.name} ${value} style paper`,
         subtitle,
         minutes: extra ? pyqPartMinutes(stage) : stage.minutes,
         sectionMinutes: extra ? undefined : stage.sectionMinutes,
@@ -87,35 +115,32 @@ export function practicePaper(id: string): FullPaper | null {
     );
   }
   if (type === "sectional") {
-    const key = sectionalSubjects(exam, stage).find((s) => s === value);
-    if (!key) return null;
+    const subject = stage.subjects.find((s) => s.key === value);
+    if (!subject) return null;
     return assemble(
       exam,
       stage,
-      { title: `${subjectName(stage, key)} sectional test`, subtitle, minutes: SECTIONAL.minutes, backHref },
-      [{ key, count: SECTIONAL.questions }],
+      { title: `${subject.name} sectional test`, subtitle, minutes: SECTIONAL.minutes, backHref },
+      [{ subject, count: SECTIONAL.questions }],
       0,
     );
   }
   return null;
 }
 
-export function allPracticeIds() {
+export async function allPracticeIds() {
+  const { exams } = await getShown();
   return exams.flatMap((exam) =>
     exam.stages.flatMap((stage) => {
-      const base = `${exam.slug}.${stage.slug}`;
-      return [
-        `${base}.full.1`,
-        `${base}.full.2`,
-        ...pyqYears.flatMap((y) => [`${base}.pyq.${y}`, ...stage.subjects.map((s) => `${base}.pyq.${y}.${s}`)]),
-        ...sectionalSubjects(exam, stage).map((s) => `${base}.sectional.${s}`),
-      ];
+      const { sectional, full, pyq } = stageTests(exam, stage);
+      return [...sectional, ...full, ...pyq.flatMap((p) => [...p.full, ...p.sectional])].map((t) => t.id);
     }),
   );
 }
 
-export function livePaper(live: LiveExam): FullPaper | null {
-  const found = findStage(live.exam, live.stage);
+/** A live exam stays open even when its exam is hidden from the website. */
+export async function livePaper(live: LiveExam): Promise<FullPaper | null> {
+  const found = findStage((await getCatalog()).exams, live.exam, live.stage);
   if (!found) return null;
   const { exam, stage } = found;
   return assemble(
@@ -132,13 +157,17 @@ export function livePaper(live: LiveExam): FullPaper | null {
   );
 }
 
+export const solutionOf = ({ answer, explanation, explanationHi, solutionImage }: BankQuestion): Solution => ({
+  answer, explanation, explanationHi, solutionImage,
+});
+
 /** Removes answers before a paper is sent to the browser. */
 export function publicPaper({ meta, sections }: FullPaper): Paper {
   return {
     ...meta,
     paper: sections.map((s) => ({
       ...s,
-      questions: s.questions.map(({ id, text, options }) => ({ id, text, options })),
+      questions: s.questions.map(({ id, text, options, image, optionImages, hi }) => ({ id, text, options, image, optionImages, hi })),
     })),
   };
 }
@@ -180,7 +209,7 @@ export function grade(
     solutions: reveal
       ? Object.fromEntries(
           sections.flatMap((s) =>
-            s.questions.map((q) => [q.id, { answer: q.answer, explanation: q.explanation }]),
+            s.questions.map((q) => [q.id, solutionOf(q)]),
           ),
         )
       : null,

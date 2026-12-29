@@ -1,4 +1,4 @@
-import { exams } from "@/lib/exams";
+import { useCatalog } from "./catalog-context";
 
 /** Exam filter that lists only the exams the student has data for. */
 export function ExamPills({
@@ -10,6 +10,7 @@ export function ExamPills({
   active: string;
   onPick: (exam: string) => void;
 }) {
+  const { exams } = useCatalog();
   const total = Object.values(counts).reduce((t, n) => t + n, 0);
   const pills = [["", "All exams", total] as const, ...exams.filter((e) => counts[e.slug]).map((e) => [e.slug, e.name, counts[e.slug]] as const)];
   return (

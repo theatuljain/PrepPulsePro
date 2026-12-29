@@ -21,7 +21,7 @@ async function LiveRoom({ params }: { params: Promise<{ id: string }> }) {
   await connection();
   const { id } = await params;
   const live = await findLive(id);
-  const paper = live && livePaper(live);
+  const paper = live && (await livePaper(live));
   if (!live || !paper) notFound();
   return (
     <TestRoom

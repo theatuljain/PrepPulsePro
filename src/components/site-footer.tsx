@@ -1,19 +1,19 @@
 import Image from "next/image";
 import Link from "next/link";
-import { categories, chooseHref } from "@/lib/catalog";
+import { chooseHref } from "@/lib/catalog";
+import type { CategoryRow } from "@/lib/exams";
 
 const notice = "Not connected with SSC, RRB, IBPS or any other exam body. Check official notices on their websites.";
 
-const groups: { title: string; links: [string, string][] }[] = [
-  { title: "Exams", links: categories.map((name) => [name, chooseHref(name)]) },
-  {
-    title: "Practice",
-    links: [["Live exams", "/live"], ["Free mock", "/free-mock"], ["Current affairs", "/current-affairs"]],
-  },
-];
-
 /** Full footer, for the home page. */
-export function SiteFooter() {
+export function SiteFooter({ categories }: { categories: CategoryRow[] }) {
+  const groups: { title: string; links: [string, string][] }[] = [
+    { title: "Exams", links: categories.map((c) => [c.name, chooseHref(c.slug)]) },
+    {
+      title: "Practice",
+      links: [["Live exams", "/live"], ["Free mock", "/free-mock"], ["Current affairs", "/current-affairs"]],
+    },
+  ];
   return (
     <footer className="bg-ink text-white">
       <div className="mx-auto max-w-7xl px-4 sm:px-8">

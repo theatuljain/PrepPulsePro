@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { startTest } from "@/app/actions";
-import type { PaperMeta, Result, TestRef } from "@/types";
+import type { Lang, PaperMeta, Result, TestRef } from "@/types";
 import { Instructions, type Schedule } from "./instructions";
 import { Runner } from "./runner";
 import { changeStored } from "../stored";
@@ -53,12 +53,13 @@ function Room({ testRef, meta, schedule }: Props) {
     }
   };
 
-  async function begin(name: string) {
+  async function begin(name: string, lang: Lang) {
     const res = await startTest(testRef, name);
     if (!res.ok) return res.error;
     const first = res.paper.paper[0].questions[0].id;
     update({
       name,
+      lang,
       // Keeping the id replaces the old score of this student in the ranking.
       attemptId: res.attemptId ?? session?.attemptId,
       paper: res.paper,
@@ -87,6 +88,7 @@ function Room({ testRef, meta, schedule }: Props) {
       schedule={schedule}
       onBegin={begin}
       initialName={session?.name}
+      initialLang={session?.lang}
       last={
         result && (
           <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl bg-mist px-4 py-3">

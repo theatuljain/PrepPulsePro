@@ -19,8 +19,8 @@ export function ExamPattern({ exam, stage }: { exam: Exam; stage: Stage }) {
       <h2 className="mt-8 text-xl font-bold">Posts you can get</h2>
       <p className="mt-2 text-muted">{exam.posts}</p>
       <p className="mt-6 text-muted">
-        {exam.category !== "SSC" && stage.patternNote} The pattern can change each year. Confirm it in the latest
-        official notice{exam.category === "SSC" && " on ssc.gov.in"}. Our
+        {stage.patternNote} The pattern can change each year. Confirm it in the latest
+        official notice{exam.website && ` on ${exam.website}`}. Our
         practice papers are shorter than the real ones.
       </p>
     </>

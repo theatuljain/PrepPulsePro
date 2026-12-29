@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  CalendarClock, ChartColumn, ClipboardList, Flag, LayoutDashboard, LibraryBig, Menu, Newspaper, Trophy, UserRoundCog, X,
+  BookOpen, CalendarClock, ChartColumn, ClipboardList, FileSpreadsheet, Flag, FolderTree, GraduationCap, LayoutDashboard, LibraryBig, Menu, Newspaper, Trophy, UserRoundCog, X,
   type LucideIcon,
 } from "lucide-react";
 import Image from "next/image";
@@ -12,8 +12,17 @@ import { useRef } from "react";
 const groups: { title: string; links: [string, string, LucideIcon][] }[] = [
   { title: "Overview", links: [["Dashboard", "/admin", LayoutDashboard]] },
   {
+    title: "Exam setup",
+    links: [
+      ["Categories", "/admin/categories", FolderTree],
+      ["Exams", "/admin/exams", GraduationCap],
+      ["Subjects", "/admin/subjects", BookOpen],
+    ],
+  },
+  {
     title: "Tests",
     links: [
+      ["Question papers", "/admin/papers", FileSpreadsheet],
       ["Live exams", "/admin/live", CalendarClock],
       ["Practice tests", "/admin/tests", ClipboardList],
       ["Question bank", "/admin/questions", LibraryBig],
@@ -37,7 +46,7 @@ export function AdminNav({ footer }: { footer: React.ReactNode }) {
   const menu = useRef<HTMLDialogElement>(null);
   const list = (
     <>
-      <nav aria-label="Admin" className="flex-1 space-y-5 overflow-y-auto px-3 py-5">
+      <nav aria-label="Admin" className="flex-1 space-y-4 overflow-y-auto px-3 py-4 [scrollbar-color:rgb(255_255_255/0.3)_transparent] [scrollbar-width:thin]">
         {groups.map((g) => (
           <div key={g.title}>
             <h2 className="px-3 pb-1.5 font-sans text-sm text-white/65">{g.title}</h2>

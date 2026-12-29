@@ -1,11 +1,14 @@
 import Image from "next/image";
 import Link from "next/link";
+import { CatalogProvider } from "@/components/catalog-context";
 import { SearchForm } from "@/components/search-form";
 import { SiteFooter } from "@/components/site-footer";
 import { NavLinks } from "@/components/site-nav";
+import { getShown } from "@/lib/catalog-data";
 
 /** The home page has a normal top bar. The inner pages use the sidebar. */
-export default function HomeLayout({ children }: { children: React.ReactNode }) {
+export default async function HomeLayout({ children }: { children: React.ReactNode }) {
+  const catalog = await getShown();
   return (
     <div className="flex min-h-dvh flex-col bg-ivory pb-16 lg:pb-0">
       <header className="sticky top-0 z-20 border-b border-line bg-white">
@@ -22,8 +25,10 @@ export default function HomeLayout({ children }: { children: React.ReactNode }) 
           </Link>
         </div>
       </header>
-      <main className="flex-1">{children}</main>
-      <SiteFooter />
+      <main className="flex-1">
+        <CatalogProvider value={catalog}>{children}</CatalogProvider>
+      </main>
+      <SiteFooter categories={catalog.categories} />
       <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-white lg:hidden">
         <NavLinks place="bottom" />
       </nav>

@@ -5,8 +5,9 @@ import { listLive } from "./store";
 /** Live exams as the public pages show them, without any questions. */
 export async function liveItems() {
   const live = await listLive();
-  return live.flatMap((l) => {
-    const paper = livePaper(l);
+  const papers = await Promise.all(live.map(livePaper));
+  return live.flatMap((l, i) => {
+    const paper = papers[i];
     return paper
       ? [{
           id: l.id,

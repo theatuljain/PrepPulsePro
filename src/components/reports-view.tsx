@@ -6,6 +6,7 @@ import { findStage } from "@/lib/exams";
 import { formatIst } from "@/lib/time";
 import type { TestRecord } from "@/types";
 import { num, pathFor } from "./exam/session";
+import { useCatalog } from "./catalog-context";
 import { useSession } from "./exam/use-session";
 import { countBy, ExamPills } from "./exam-pills";
 import { useStored } from "./stored";
@@ -107,7 +108,8 @@ export function ReportsView() {
 function Row({ record: r, latest }: { record: TestRecord; latest: boolean }) {
   // Solutions are kept only for the newest attempt of each test.
   const open = useSession(r.test)?.result && latest;
-  const place = findStage(r.exam, r.stage);
+  const { exams } = useCatalog();
+  const place = findStage(exams, r.exam, r.stage);
   return (
     <li className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 p-5">
       <div className="min-w-0 flex-1 basis-60">

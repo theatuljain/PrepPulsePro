@@ -1,0 +1,10 @@
+[
+{"slug":"ssc","name":"SSC","about":"Staff Selection Commission exams for central government posts","icon":"landmark","order":1},
+{"slug":"railway","name":"Railways","about":"Railway Recruitment Board exams","icon":"train","order":2},
+{"slug":"banking","name":"Banking","about":"Officer and clerk exams for public sector banks","icon":"wallet","order":3},
+{"slug":"upsc","name":"UPSC","about":"Civil Services exam for IAS, IPS and other services","icon":"scale","order":4},
+{"slug":"teaching","name":"Teaching","about":"Eligibility tests for school teachers","icon":"graduation","order":5},
+{"slug":"defence","name":"Defence","about":"Officer entry to the Army, Navy and Air Force","icon":"shield","order":6},
+{"slug":"state-govt","name":"State Govt","about":"Exams for state government posts","icon":"building","order":7},
+{"slug":"police","name":"Police","about":"Constable recruitment for state police","icon":"siren","order":8}
+]

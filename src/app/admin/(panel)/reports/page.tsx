@@ -1,18 +1,21 @@
 import { solveReport } from "@/app/admin/actions";
+import Link from "next/link";
 import { AdminHead, Empty } from "@/components/admin/page-parts";
+import { QuestionCard } from "@/components/admin/question-card";
 import { requireAdmin } from "@/lib/auth";
-import { findQuestion } from "@/lib/questions";
 import { reportReasons } from "@/lib/report-reasons";
-import { listReports } from "@/lib/store";
+import { listReports, tables } from "@/lib/store";
 import { formatIst } from "@/lib/time";
 
 export default async function QuestionReports() {
   await requireAdmin();
   const reports = await listReports();
+  const ids = [...new Set(reports.map((r) => r.questionId))];
+  const bank = new Map((await tables.questions().find({ _id: { $in: ids } }).toArray()).map((q) => [q.id, q]));
   const questions = Object.values(Object.groupBy(reports, (r) => r.questionId))
     .flatMap((rows = []) => {
       const latest = rows.toSorted((a, b) => b.lastAt - a.lastAt)[0];
-      const question = findQuestion(latest.questionId);
+      const question = bank.get(latest.questionId);
       return question ? [{ question, rows, latest, total: rows.reduce((t, r) => t + r.count, 0) }] : [];
     })
     .toSorted((a, b) => b.total - a.total || b.latest.lastAt - a.latest.lastAt);
@@ -31,24 +34,18 @@ export default async function QuestionReports() {
                 </li>
               ))}
             </ul>
-            <p className="mt-3 text-lg font-semibold whitespace-pre-line">{question.text}</p>
-            <ul className="mt-2 grid gap-x-6 sm:grid-cols-2">
-              {question.options.map((option, i) => (
-                <li key={option} className={`py-1 ${i === question.answer ? "font-bold text-[#176b2d]" : ""}`}>
-                  {option}
-                  {i === question.answer && " (marked correct)"}
-                </li>
-              ))}
-            </ul>
-            <p className="mt-2 text-muted">Solution: {question.explanation || "None"}</p>
+            <div className="mt-3"><QuestionCard q={question} /></div>
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
               <p className="text-sm text-muted">
                 Question ID {question.id}. Last reported {formatIst(latest.lastAt)} in {latest.test}.
               </p>
-              <form action={solveReport}>
-                <input type="hidden" name="id" value={question.id} />
-                <button className="btn btn-plain">Mark as solved</button>
-              </form>
+              <div className="flex gap-2.5">
+                <Link href={`/admin/questions/${question.id}`} className="btn btn-plain">Edit question</Link>
+                <form action={solveReport}>
+                  <input type="hidden" name="id" value={question.id} />
+                  <button className="btn btn-plain">Mark as solved</button>
+                </form>
+              </div>
             </div>
           </li>
         ))}

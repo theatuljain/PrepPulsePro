@@ -4,17 +4,19 @@ import { Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { getSolution } from "@/app/actions";
-import { exams, subjects } from "@/lib/exams";
-import type { SavedQuestion, SubjectKey } from "@/types";
+import type { SavedQuestion, Solution } from "@/types";
+import { useCatalog } from "./catalog-context";
+import { OptionText, PictureView, QuestionText } from "./exam/question-body";
 import { useSession } from "./exam/use-session";
 import { countBy, ExamPills } from "./exam-pills";
 import { changeStored, useStored } from "./stored";
 
 const same = (a: SavedQuestion, b: SavedQuestion) => a.id === b.id && a.exam === b.exam && a.stage === b.stage;
 /** Question ids look like maths-12. */
-const subjectOf = (q: SavedQuestion) => q.id.split("-")[0] as SubjectKey;
+const subjectOf = (q: SavedQuestion) => q.id.slice(0, q.id.lastIndexOf("-"));
 
 export function SavedView() {
+  const { exams, subjects } = useCatalog();
   const saved = useStored("ppp:saved-questions");
   const [exam, setExam] = useState("");
   const [removed, setRemoved] = useState<SavedQuestion | null>(null);
@@ -36,11 +38,16 @@ export function SavedView() {
   const counts = countBy(saved.map((s) => s.exam));
   // Removing the last question of an exam also removes its filter.
   const active = counts[exam] ? exam : "";
-  const groups = exams
+  const papers = exams
     .filter((e) => !active || e.slug === active)
-    .flatMap((e) => e.stages.map((stage) => ({ exam: e, stage })))
-    .map((g) => ({ ...g, list: saved.filter((s) => s.exam === g.exam.slug && s.stage === g.stage.slug) }))
-    .filter((g) => g.list.length > 0);
+    .flatMap((e) => e.stages.map((s) => ({ exam: e.slug, stage: s.slug, title: `${e.name} ${s.name}` })));
+  // An exam can leave the website later. Its saved questions stay readable at the end.
+  const known = new Set(exams.flatMap((e) => e.stages.map((s) => `${e.slug}.${s.slug}`)));
+  const groups = [
+    ...papers.map(({ exam, stage, title }) => ({ title, list: saved.filter((s) => s.exam === exam && s.stage === stage) })),
+    { title: "Other exams", list: active ? [] : saved.filter((s) => !known.has(`${s.exam}.${s.stage}`)) },
+  ].filter((g) => g.list.length > 0);
+  const kinds = [...subjects.map((s) => [s.slug, s.name]), ["", "Other subjects"]];
 
   return (
     <div className="mt-6">
@@ -61,15 +68,15 @@ export function SavedView() {
       ) : (
         <>
           <ExamPills counts={counts} active={active} onPick={setExam} />
-          {groups.map(({ exam: e, stage, list }) => (
-            <section key={`${e.slug}.${stage.slug}`} className="mt-8">
-              <h2 className="text-2xl font-bold">{e.name} {stage.name}</h2>
-              {(Object.keys(subjects) as SubjectKey[]).map((key) => {
-                const items = list.filter((s) => subjectOf(s) === key);
+          {groups.map(({ title, list }) => (
+            <section key={title} className="mt-8">
+              <h2 className="text-2xl font-bold">{title}</h2>
+              {kinds.map(([key, name]) => {
+                const items = list.filter((s) => key ? subjectOf(s) === key : !subjects.some((x) => x.slug === subjectOf(s)));
                 return items.length === 0 ? null : (
                   <details key={key} open className="mt-3">
                     <summary className="cursor-pointer py-2 text-lg font-semibold">
-                      {subjects[key]} ({items.length})
+                      {name} ({items.length})
                     </summary>
                     <ul className="mt-1 grid items-start gap-4 xl:grid-cols-2">
                       {items.map((q) => <Card key={q.id} q={q} onRemove={() => remove(q)} />)}
@@ -87,7 +94,7 @@ export function SavedView() {
 
 function Card({ q, onRemove }: { q: SavedQuestion; onRemove: () => void }) {
   const session = useSession(q.test);
-  const [solution, setSolution] = useState<{ answer: number; explanation: string } | null>(null);
+  const [solution, setSolution] = useState<Solution | null>(null);
   const [message, setMessage] = useState("");
   const running = !!session && !session.result;
 
@@ -104,21 +111,26 @@ function Card({ q, onRemove }: { q: SavedQuestion; onRemove: () => void }) {
 
   return (
     <li className="rounded-2xl border border-line bg-white p-5">
-      <p className="text-lg leading-relaxed whitespace-pre-line">{q.text}</p>
+      <div lang={q.lang} className="text-lg leading-relaxed"><QuestionText q={q} /></div>
       <ol className="mt-3 space-y-1">
-        {q.options.map((option, i) => (
+        {q.options.map((_, i) => (
           <li
-            key={option}
+            key={i}
             className={`flex justify-between gap-4 rounded-md px-3 py-2 ${
               solution?.answer === i ? "bg-[#e6f5ea] font-semibold" : "bg-ivory"
             }`}
           >
-            {option}
+            <OptionText q={q} i={i} />
             {solution?.answer === i && <strong className="shrink-0 text-[#176b2d]">Correct answer</strong>}
           </li>
         ))}
       </ol>
-      {solution && <p className="mt-3 text-muted">{solution.explanation}</p>}
+      {solution && (
+        <div className="mt-3 space-y-3 text-muted">
+          <p className="whitespace-pre-line">{(q.lang === "hi" && solution.explanationHi) || solution.explanation}</p>
+          {solution.solutionImage && <PictureView picture={solution.solutionImage} alt="Picture of the solution" />}
+        </div>
+      )}
       <p role="status" className={message ? "mt-3" : ""}>{message}</p>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted">From {q.source}</p>

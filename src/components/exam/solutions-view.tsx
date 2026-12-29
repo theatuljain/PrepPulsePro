@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { markText } from "@/lib/exams";
-import type { Result, TestRef } from "@/types";
+import type { Lang, Question, Result, Solution, TestRef } from "@/types";
 import { ExamFrame, looks } from "./exam-frame";
+import { inLanguage, OptionText, PictureView, QuestionText } from "./question-body";
 import { QuestionTools } from "./question-tools";
 import { ResultGate, allTests, type Finished } from "./result-frame";
 import { num, pathFor } from "./session";
@@ -34,7 +35,7 @@ export function SolutionsView({ testRef }: { testRef: TestRef }) {
             </p>
             <div className="mt-6 flex flex-wrap gap-2.5">
               <Link href={pathFor("analysis", testRef)} className="btn btn-primary">See analysis</Link>
-              <Link href={allTests(testRef).href} className="btn btn-plain">{allTests(testRef).label}</Link>
+              <Link href={allTests(testRef, session).href} className="btn btn-plain">{allTests(testRef).label}</Link>
             </div>
           </main>
         )
@@ -47,13 +48,16 @@ export function SolutionsView({ testRef }: { testRef: TestRef }) {
 function Solutions({
   testRef,
   session,
-  solutions,
+  solutions: opened,
 }: {
   testRef: TestRef;
   session: Finished;
   solutions: NonNullable<Result["solutions"]>;
 }) {
   const { paper, answers, result } = session;
+  // The admin can remove a question while a student is taking the test.
+  const solutionOf = (id: string): Solution => opened[id] ?? { answer: -1, explanation: "This question was removed from the paper, so it is not marked." };
+  const [lang, setLang] = useState(session.lang);
   const [current, setCurrent] = useState(0);
   const [filter, setFilter] = useState<Filter>("all");
   const [zoom, setZoom] = useState(1);
@@ -64,12 +68,11 @@ function Solutions({
     s.questions.map((q) => {
       const given = answers[q.id];
       const outcome: Outcome =
-        given === undefined ? "blank" : given === solutions[q.id].answer ? "correct" : "wrong";
+        given === undefined || !opened[q.id] ? "blank" : given === opened[q.id].answer ? "correct" : "wrong";
       return { q, section, given, outcome };
     }),
   );
   const { q, section, given, outcome } = flat[current];
-  const { answer, explanation } = solutions[q.id];
   const inFilter = (i: number, f = filter) => f === "all" || flat[i].outcome === f;
   const count = (f: Filter) => flat.filter((_, i) => inFilter(i, f)).length;
   const previous = flat.findLastIndex((_, i) => i < current && inFilter(i));
@@ -90,7 +93,7 @@ function Solutions({
 
   const part = result.sections[section];
   const marks = tally(session, paper.paper[section].questions.map((x) => x.id));
-  const all = allTests(testRef);
+  const all = allTests(testRef, session);
   const verdict = {
     correct: { text: `Correct, +${markText(paper.marks)} marks`, tone: "bg-[#e3f4e3] text-[#0e6b0e]" },
     wrong: {
@@ -121,7 +124,7 @@ function Solutions({
     </div>
   );
   const reattempt = testRef.kind === "practice" ? [{ label: "Reattempt", href: `/test/${testRef.id}` }] : [];
-  const review = <Review text={q.text} options={q.options} answer={answer} given={given} explanation={explanation} />;
+  const review = <Review q={q} solution={solutionOf(q.id)} given={given} lang={lang} />;
 
   if (paper.screen !== "ssc") {
     const look = looks[paper.screen];
@@ -152,7 +155,7 @@ function Solutions({
           </div>
         }
       >
-        <QuestionTools key={q.id} testRef={testRef} paper={paper} q={q} />
+        <QuestionTools key={q.id} testRef={testRef} paper={paper} q={q} lang={lang} onLang={setLang} />
         <div className="mt-3 max-w-4xl">{review}</div>
       </ExamFrame>
     );
@@ -194,7 +197,7 @@ function Solutions({
                 </h2>
                 <p className="text-sm">{paper.paper[section].name}</p>
               </div>
-              <QuestionTools key={q.id} testRef={testRef} paper={paper} q={q} />
+              <QuestionTools key={q.id} testRef={testRef} paper={paper} q={q} lang={lang} onLang={setLang} />
             </div>
             <div className={`mt-3 ${zooms[zoom]}`}>
               {review}
@@ -225,30 +228,20 @@ function Solutions({
 }
 
 /** A question with the right answer, the student's answer and the explanation. */
-function Review({
-  text,
-  options,
-  answer,
-  given,
-  explanation,
-}: {
-  text: string;
-  options: string[];
-  answer: number;
-  given: number | undefined;
-  explanation: string;
-}) {
+function Review({ q, solution, given, lang }: { q: Question; solution: Solution; given: number | undefined; lang?: Lang }) {
+  const { answer, explanation, explanationHi, solutionImage } = solution;
+  const inHindi = lang === "hi" && !!explanationHi;
   return (
     <>
       <div className="border border-[#d4d4d4]">
-        <p className="px-4 py-3.5 leading-relaxed whitespace-pre-line">{text}</p>
+        <div className="px-4 py-3.5 leading-relaxed"><QuestionText q={q} lang={lang} /></div>
         <ul>
-          {options.map((option, i) => {
+          {inLanguage(q, lang).options.map((_, i) => {
             const right = i === answer;
             const chosen = i === given;
             return (
               <li
-                key={option}
+                key={i}
                 className={`flex border-t border-[#d4d4d4] ${right ? "bg-[#e3f4e3]" : chosen ? "bg-[#fde9e5]" : ""}`}
               >
                 <span aria-hidden className="flex w-12 shrink-0 items-center justify-center border-r border-[#d4d4d4]">
@@ -256,8 +249,8 @@ function Review({
                     {chosen && <span className="size-2.5 rounded-full bg-[#2a62b8]" />}
                   </span>
                 </span>
-                <span className="flex flex-1 flex-wrap items-center justify-between gap-x-4 px-4 py-3">
-                  {option}
+                <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-4 px-4 py-3">
+                  <OptionText q={q} i={i} lang={lang} />
                   {(right || chosen) && (
                     <strong className={`text-sm ${right ? "text-[#0e6b0e]" : "text-[#a92c19]"}`}>
                       {right ? (chosen ? "Your answer, correct" : "Correct answer") : "Your answer, wrong"}
@@ -271,7 +264,12 @@ function Review({
       </div>
       <section className="mt-4 border border-[#d4d4d4]">
         <h3 className="border-b border-[#d4d4d4] bg-[#eef4fb] px-4 py-2 font-[inherit]! font-bold">Solution</h3>
-        <p className="px-4 py-3.5 leading-relaxed whitespace-pre-line">{explanation}</p>
+        <div className="space-y-3 px-4 py-3.5 leading-relaxed">
+          <p lang={inHindi ? "hi" : undefined} className="whitespace-pre-line">
+            {(inHindi ? explanationHi : explanation) || (solutionImage ? "" : "No written solution for this question.")}
+          </p>
+          {solutionImage && <PictureView picture={solutionImage} alt="Picture of the solution" />}
+        </div>
       </section>
     </>
   );

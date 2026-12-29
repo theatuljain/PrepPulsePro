@@ -3,12 +3,13 @@ import Link from "next/link";
 import { PageHead } from "@/components/page-head";
 import { TestRow } from "@/components/test-row";
 import { categoryHref } from "@/lib/catalog";
-import { exams } from "@/lib/exams";
+import { getShown } from "@/lib/catalog-data";
 import { stageTests } from "@/lib/tests";
 
 export const metadata: Metadata = { title: "Free mock tests" };
 
-export default function FreeMockPage() {
+export default async function FreeMockPage() {
+  const { exams } = await getShown();
   return (
     <div className="max-w-[104rem] px-4 py-5 sm:px-8 sm:py-8">
       <PageHead title="Free mock tests" text="Full papers with one clock and negative marking. Pick one and start.">
@@ -30,8 +31,8 @@ export default function FreeMockPage() {
           </div>
           <ul className="mt-2 grid gap-3.5 xl:grid-cols-2">
             {exam.stages.flatMap((stage) =>
-              stageTests(exam, stage).full.map((t, i) => (
-                <TestRow key={t.id} test={{ ...t, title: `${stage.name} mock test ${i + 1}` }} />
+              stageTests(exam, stage).full.map((t) => (
+                <TestRow key={t.id} test={t.id.includes(".full.") ? { ...t, title: `${stage.name} mock test ${t.id.split(".").pop()}` } : t} />
               )),
             )}
           </ul>

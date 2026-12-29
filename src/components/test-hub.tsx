@@ -1,13 +1,11 @@
 "use client";
 
-import { useLayoutEffect, useSyncExternalStore } from "react";
-import {
-  examsOf, markText, pyqYears, subjectName, topics,
-  type Exam, type Stage,
-} from "@/lib/exams";
+import { useLayoutEffect, useMemo, useSyncExternalStore } from "react";
+import { mainSubjects, markText, type Exam, type Stage } from "@/lib/exams";
 import { categoryHref, categoryLabel } from "@/lib/catalog";
 import type { LiveItem } from "@/lib/live-items";
 import { stageTests } from "@/lib/tests";
+import { useCatalog } from "./catalog-context";
 import { ExamPattern } from "./exam-pattern";
 import { HubHead } from "./hub-head";
 import { LiveList } from "./live-list";
@@ -51,16 +49,15 @@ function write(category: string, exam: string, stage: string, view: string, kind
   store(category, [exam, stage, view, kind, year ?? ""].join("|"));
 }
 
-function parse(category: string, raw: string): Choice {
+function parse(exams: Exam[], raw: string): Choice {
   const [examSlug, stageSlug, view, kind, year] = raw.split("|");
-  const exams = examsOf(category);
   const exam = exams.find((e) => e.slug === examSlug) ?? exams[0];
   return {
     exam,
     stage: exam.stages.find((s) => s.slug === stageSlug) ?? exam.stages[0],
     view: view in views ? (view as Choice["view"]) : "mock",
     kind: kind in kinds ? (kind as Choice["kind"]) : "sectional",
-    year: pyqYears.find((y) => y === Number(year)) ?? null,
+    year: Number(year) || null,
   };
 }
 
@@ -71,10 +68,10 @@ function subscribe(l: () => void) {
   };
 }
 
-function useChoice(category: string) {
+function useChoice(category: string, exams: Exam[]) {
   const raw = useSyncExternalStore(subscribe, () => read(category), () => null);
-  const only = examsOf(category).length === 1;
-  const choice = parse(category, raw || "|||");
+  const only = exams.length === 1;
+  const choice = parse(exams, raw || "|||");
   const pick = (patch: Partial<Choice>) => {
     const next = { ...choice, ...patch };
     const stage = next.exam.stages.includes(next.stage) ? next.stage : next.exam.stages[0];
@@ -89,9 +86,11 @@ const frame = "max-w-[104rem] px-4 py-5 sm:px-8 sm:py-8";
 
 /** Every test of one category on one page. Only opening a test leaves it. */
 export function TestHub({ category, live, now }: { category: string; live: LiveItem[]; now: number }) {
-  const [{ exam, stage, view, kind, year }, pick, chosen] = useChoice(category);
-  const exams = examsOf(category);
-  const label = categoryLabel(category);
+  const { categories, exams: all, subjects } = useCatalog();
+  const exams = useMemo(() => all.filter((e) => e.category === category), [all, category]);
+  const [{ exam, stage, view, kind, year: wantedYear }, pick, chosen] = useChoice(category, exams);
+  const title = categories.find((c) => c.slug === category)?.name ?? "";
+  const label = categoryLabel(title);
 
   // Links such as /exams/ssc?exam=chsl choose an exam, then the address goes back to /exams/ssc.
   // This runs before the page is drawn, so the earlier exam does not flash first.
@@ -102,15 +101,17 @@ export function TestHub({ category, live, now }: { category: string; live: LiveI
       window.history.replaceState(null, "", categoryHref(category));
       return;
     }
-    const wanted = examsOf(category).find((e) => e.slug === query.get("exam"));
+    const wanted = exams.find((e) => e.slug === query.get("exam"));
     if (!wanted) return;
-    const old = parse(category, read(category) || "|||");
+    const old = parse(exams, read(category) || "|||");
     write(category, wanted.slug, query.get("stage") ?? "", query.get("view") ?? old.view, query.get("kind") ?? old.kind, old.year);
     window.history.replaceState(null, "", categoryHref(category));
-  }, [category]);
+  }, [category, exams]);
 
   const name = `${exam.name} ${stage.name}`;
   const lists = stageTests(exam, stage);
+  // Another exam may have no paper of the year that was chosen.
+  const year = lists.pyq.some((p) => p.year === wantedYear) ? wantedYear : null;
   // Previous years have no live tests, so that choice falls back to Sectional here.
   const pyqKind = kind === "full" ? "full" : "sectional";
   const years = lists.pyq.filter((p) => !year || p.year === year);
@@ -121,7 +122,7 @@ export function TestHub({ category, live, now }: { category: string; live: LiveI
     <HubHead
       title={chosen === false ? `Which ${label} exam are you preparing for?` : chosen ? `${exam.name} mock tests and papers` : `${label} mock tests`}
       text={chosen ? `${exam.fullName}. ${exam.eligibility} needed.` : "Pick your exam and paper. Its mock tests, previous year papers and pattern open right here."}
-      exams={exams.map((e) => ({ id: e.slug, name: e.name.replace("SSC ", "") }))}
+      exams={exams.map((e) => ({ id: e.slug, name: e.name.replace(`${title} `, "") }))}
       active={chosen ? exam.slug : null}
       onPick={(id) => (id ? pick({ exam: exams.find((e) => e.slug === id) }) : store(category, ""))}
     />
@@ -175,6 +176,8 @@ export function TestHub({ category, live, now }: { category: string; live: LiveI
               />
               {kind === "live" ? (
                 <LiveList exams={liveHere} now={now} emptyText={`No live test is scheduled for ${name}`} />
+              ) : lists[kind].length === 0 ? (
+                <p className="mt-4 rounded-2xl border border-line bg-white p-6">There is no test of this kind yet. See the other tabs.</p>
               ) : (
                 <ul className="mt-4 space-y-3.5">
                   {lists[kind].map((t) => <TestRow key={t.id} test={t} />)}
@@ -189,7 +192,7 @@ export function TestHub({ category, live, now }: { category: string; live: LiveI
                   label="Kind of paper"
                   options={[
                     ["sectional", `${kinds.sectional} (${years.reduce((n, p) => n + p.sectional.length, 0)})`],
-                    ["full", `${kinds.full} (${years.length})`],
+                    ["full", `${kinds.full} (${years.reduce((n, p) => n + p.full.length, 0)})`],
                   ]}
                   active={pyqKind}
                   onPick={(v) => pick({ kind: v as Choice["kind"] })}
@@ -208,10 +211,10 @@ export function TestHub({ category, live, now }: { category: string; live: LiveI
               </div>
               {pyqKind === "full" ? (
                 <ul className="mt-4 space-y-3.5">
-                  {years.map((p) => <TestRow key={p.full.id} test={p.full} />)}
+                  {years.flatMap((p) => p.full).map((t) => <TestRow key={t.id} test={t} />)}
                 </ul>
               ) : (
-                years.map((p) => (
+                years.filter((p) => p.sectional.length > 0).map((p) => (
                   <section key={p.year} className="mt-5">
                     <h2 className="text-xl font-bold">{p.year}</h2>
                     <ul className="mt-2.5 space-y-3.5">
@@ -221,7 +224,7 @@ export function TestHub({ category, live, now }: { category: string; live: LiveI
                 ))
               )}
               <p className="mt-4 text-muted">
-                These are sample questions in the style of each year. They are not the official questions.
+                Papers with “style” in the name have sample questions. They are not the official questions.
               </p>
             </>
           )}
@@ -245,10 +248,10 @@ export function TestHub({ category, live, now }: { category: string; live: LiveI
           </dl>
           <h3 className="mt-3 font-bold">Topics to revise</h3>
           <div className="mt-1 divide-y divide-line">
-            {stage.subjects.map((key) => (
+            {mainSubjects(stage).map(({ key, name }) => (
               <details key={key}>
-                <summary className="cursor-pointer py-2.5 font-medium">{subjectName(stage, key)}</summary>
-                <p className="pb-3 text-muted">{topics[key].join(", ")}</p>
+                <summary className="cursor-pointer py-2.5 font-medium">{name}</summary>
+                <p className="pb-3 text-muted">{subjects.find((s) => s.slug === key)?.topics.join(", ")}</p>
               </details>
             ))}
           </div>

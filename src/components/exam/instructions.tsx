@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { formatIst, formatWait } from "@/lib/time";
 import { markText } from "@/lib/exams";
-import type { PaperMeta } from "@/types";
+import type { Lang, PaperMeta } from "@/types";
 import { useNow } from "../use-now";
 import { Marker, type Status } from "./marker";
 import { SscMark } from "./ssc-mark";
@@ -25,6 +25,7 @@ export function Instructions({
   schedule,
   last,
   initialName = "",
+  initialLang = "en",
   onBegin,
 }: {
   meta: PaperMeta;
@@ -32,9 +33,11 @@ export function Instructions({
   /** Shown when this test was already taken in this browser. */
   last?: React.ReactNode;
   initialName?: string;
-  onBegin: (name: string) => Promise<string | null>;
+  initialLang?: Lang;
+  onBegin: (name: string, lang: Lang) => Promise<string | null>;
 }) {
   const [name, setName] = useState(initialName);
+  const [lang, setLang] = useState(initialLang);
   const [agreed, setAgreed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -52,7 +55,7 @@ export function Instructions({
     setError(null);
     start(async () => {
       try {
-        const problem = await onBegin(name.trim());
+        const problem = await onBegin(name.trim(), lang);
         if (problem) setError(problem);
       } catch {
         setError("The test could not be opened. Check your internet connection and try again.");
@@ -159,6 +162,16 @@ export function Instructions({
             />
             <span className="mt-1 block text-sm font-normal text-muted">Shown to others in the ranking of this test.</span>
           </label>
+          {meta.hindi && (
+            <label className="mt-5 block max-w-sm font-semibold">
+              Language of the questions
+              <select value={lang} onChange={(e) => setLang(e.target.value as Lang)} className="field font-normal">
+                <option value="en">English</option>
+                <option value="hi" lang="hi">हिन्दी</option>
+              </select>
+              <span className="mt-1 block text-sm font-normal text-muted">You can change it at any time during the test.</span>
+            </label>
+          )}
           <label className="mt-5 flex items-start gap-3">
             <input
               type="checkbox"

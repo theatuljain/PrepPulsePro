@@ -5,6 +5,8 @@ const nextConfig: NextConfig = {
   // Hides the round N button on localhost. Errors are still shown.
   devIndicators: false,
   cacheComponents: true,
+  // The question form of the admin panel can send several pictures.
+  experimental: { serverActions: { bodySizeLimit: "4mb" } },
   partialPrefetching: true,
   // Old addresses from before each exam category had its own section.
   redirects: async () => [

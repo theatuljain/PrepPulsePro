@@ -1,57 +1,42 @@
-import { exams, testCount } from "./exams";
+import { hasSamples, testCount, type Catalog, type Exam } from "./exams";
 
-export const categories = [
-  "SSC",
-  "Railways",
-  "Banking",
-  "UPSC",
-  "Teaching",
-  "Defence",
-  "State Govt",
-  "Police",
-];
-
-const slugs: Record<string, string> = { Railways: "railway", "State Govt": "state-govt" };
-
-export const categorySlug = (name: string) => slugs[name] ?? name.toLowerCase();
-export const categoryHref = (name: string) => `/exams/${categorySlug(name)}`;
+export const categoryHref = (slug: string) => `/exams/${slug}`;
 /** Always asks for the exam, even when this browser remembers one. */
-export const chooseHref = (name: string) => `${categoryHref(name)}?choose=1`;
-
-export const categoryAbout: Record<string, string> = {
-  SSC: "Staff Selection Commission exams for central government posts",
-  Railways: "Railway Recruitment Board exams",
-  Banking: "Officer and clerk exams for public sector banks",
-  UPSC: "Civil Services exam for IAS, IPS and other services",
-  Teaching: "Eligibility tests for school teachers",
-  Defence: "Officer entry to the Army, Navy and Air Force",
-  "State Govt": "Exams for state government posts",
-  Police: "Constable recruitment for state police",
-};
-
-export const findCategory = (slug: string) => categories.find((name) => categorySlug(name) === slug);
+export const chooseHref = (slug: string) => `${categoryHref(slug)}?choose=1`;
 
 /** Railways is the category, but one exam is a Railway exam. */
-export const categoryLabel = (name: string) => (name === "Railways" ? "Railway" : name);
+export const categoryLabel = (name: string) => name.replace(/s$/, "");
+
+/** What students may see: nothing hidden, and nothing that would open an empty page. */
+export function shownCatalog({ categories, exams, subjects }: Catalog): Catalog {
+  const open = new Set(categories.filter((c) => !c.hidden).map((c) => c.slug));
+  const shown = exams
+    .filter((e) => !e.hidden && open.has(e.category))
+    .map((e) => ({
+      ...e,
+      stages: e.stages
+        .map((s) => ({ ...s, papers: s.papers.filter((p) => p.published) }))
+        .filter((s) => !s.hidden && (hasSamples(s) || s.papers.length > 0)),
+    }))
+    .filter((e) => e.stages.length > 0);
+  return { categories: categories.filter((c) => !c.hidden && shown.some((e) => e.category === c.slug)), exams: shown, subjects };
+}
 
 export type CatalogItem = {
   id: string;
   name: string;
-  body: string;
-  category: string;
   tagline: string;
-  eligibility: string;
   tests: number;
   href: string;
+  /** Everything the search box looks at, in small letters. */
+  words: string;
 };
 
-export const catalog: CatalogItem[] = exams.map((exam) => ({
+export const catalogItem = (exam: Exam, category: string): CatalogItem => ({
   id: exam.slug,
   name: exam.name,
-  body: exam.body,
-  category: exam.category,
   tagline: `${exam.fullName}. Posts: ${exam.posts}.`,
-  eligibility: exam.eligibility,
   tests: testCount(exam),
   href: `${categoryHref(exam.category)}?exam=${exam.slug}`,
-}));
+  words: [exam.name, exam.body, category, exam.eligibility, exam.fullName, exam.posts].join(" ").toLowerCase(),
+});

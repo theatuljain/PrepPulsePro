@@ -1,4 +1,4 @@
-import type { Paper, Result, TestRef } from "@/types";
+import type { Lang, Paper, Result, TestRef } from "@/types";
 import type { Status } from "./marker";
 
 /** Fired in this tab after a session is written. */
@@ -20,6 +20,8 @@ export type Session = {
   marked: Record<string, boolean>;
   visited: Record<string, boolean>;
   result?: Result;
+  /** The language of the questions. Missing means English. */
+  lang?: Lang;
 };
 
 export const sessionKey = (ref: TestRef) => `ppp:${ref.kind}:${ref.id}`;

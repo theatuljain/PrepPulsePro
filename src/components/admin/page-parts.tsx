@@ -1,4 +1,6 @@
+import { ChevronLeft } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 
 export function AdminHead({ title, text, children }: { title: string; text?: string; children?: React.ReactNode }) {
   return (
@@ -14,6 +16,23 @@ export function AdminHead({ title, text, children }: { title: string; text?: str
 
 export function Empty({ children }: { children: React.ReactNode }) {
   return <p className="panel p-6 text-muted">{children}</p>;
+}
+
+/** Whether students can see a row, and the reason when they cannot. */
+export function Status({ on, yes = "On the website", text }: { on: boolean; yes?: string; text: string }) {
+  return (
+    <p className={`rounded-full px-3 py-1 text-sm font-semibold ${on ? "bg-[#e6f5ea] text-[#176b2d]" : "bg-mist text-ink"}`}>
+      {on ? yes : text}
+    </p>
+  );
+}
+
+export function BackLink({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <Link href={href} className="mb-1 inline-flex min-h-11 items-center gap-1 font-semibold underline-offset-4 hover:underline">
+      <ChevronLeft aria-hidden className="size-5" /> {children}
+    </Link>
+  );
 }
 
 /** A table that scrolls sideways on small screens. */

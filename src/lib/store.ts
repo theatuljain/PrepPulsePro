@@ -1,6 +1,7 @@
 import "server-only";
-import { MongoClient, type Collection } from "mongodb";
-import type { Affair, Attempt, LiveExam, PracticeAttempt, QuestionReport } from "@/types";
+import { MongoClient, type Binary, type Collection } from "mongodb";
+import type { Affair, Attempt, BankQuestion, LiveExam, PaperRow, PracticeAttempt, QuestionReport } from "@/types";
+import type { CategoryRow, ExamRow, SubjectRow } from "./exams";
 
 /** All saved data is in MongoDB. The address is MONGODB_URI in .env.local, or in the hosting settings. */
 type Admin = { username: string; salt: string; hash: string; secret: string };
@@ -30,6 +31,14 @@ export const tables = {
   /** The _id is the question id and the reason. */
   reports: () => table<QuestionReport>("reports"),
   affairs: () => table<Affair>("affairs"),
+  /** The _id of these three is the slug. */
+  categories: () => table<CategoryRow>("categories"),
+  exams: () => table<ExamRow>("exams"),
+  subjects: () => table<SubjectRow>("subjects"),
+  questions: () => table<BankQuestion>("questions"),
+  papers: () => table<PaperRow>("papers"),
+  /** Pictures of questions. They are small, so they are kept in the database. */
+  images: () => table<{ paper: string; type: string; data: Binary }>("images"),
 };
 
 export const findAdmin = () => tables.admin().findOne({ _id: "admin" });
@@ -48,3 +57,14 @@ export const latestPractice = (limit: number) => tables.practice().find().sort({
 /** How often each practice test was submitted. The _id is the test id. */
 export const practiceCounts = () =>
   tables.practice().aggregate<{ _id: string; count: number }>([{ $group: { _id: "$testId", count: { $sum: 1 } } }]).toArray();
+
+export const findQuestion = (id: string) => tables.questions().findOne({ _id: String(id) });
+
+/** The sample questions of the bank. Questions of uploaded papers are not used for other tests. */
+export const inBank = { paper: { $exists: false } };
+
+/** Questions in the bank for each subject. */
+export async function questionCounts() {
+  const rows = await tables.questions().aggregate<{ _id: string; n: number }>([{ $match: inBank }, { $group: { _id: "$subject", n: { $sum: 1 } } }]).toArray();
+  return Object.fromEntries(rows.map((r) => [r._id, r.n])) as Record<string, number>;
+}

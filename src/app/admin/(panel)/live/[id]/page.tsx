@@ -3,6 +3,7 @@ import { DeleteLive } from "@/components/admin/delete-live";
 import { LiveForm } from "@/components/admin/live-form";
 import { AdminHead } from "@/components/admin/page-parts";
 import { requireAdmin } from "@/lib/auth";
+import { loadCatalog } from "@/lib/catalog-data";
 import { paperOptions } from "@/lib/live-form";
 import { countJoined, findLive } from "@/lib/store";
 import { toIstInput } from "@/lib/time";
@@ -16,7 +17,7 @@ export default async function EditLive({ params }: PageProps<"/admin/live/[id]">
     <>
       <AdminHead title="Edit live exam" />
       <LiveForm
-        papers={paperOptions}
+        papers={paperOptions((await loadCatalog()).exams)}
         initial={{
           id: l.id,
           title: l.title,

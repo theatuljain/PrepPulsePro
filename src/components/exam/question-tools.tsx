@@ -4,15 +4,18 @@ import { Bookmark, Check, ChevronDown, Flag } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { reportQuestion } from "@/app/actions";
 import { reportReasons } from "@/lib/report-reasons";
-import type { Paper, Question, ReportReason, TestRef } from "@/types";
+import type { Lang, Paper, Question, ReportReason, TestRef } from "@/types";
 import { changeStored, useStored } from "../stored";
+import { inLanguage, LanguageSelect } from "./question-body";
 import { placeOf } from "./session";
 
 const button =
   "flex min-h-10 items-center gap-1.5 rounded-md border border-line bg-white px-3 text-sm font-semibold hover:border-ink";
 
-/** Save and Report buttons for one question. Give it the question id as key. */
-export function QuestionTools({ testRef, paper, q }: { testRef: TestRef; paper: Paper; q: Question }) {
+/** Language, Save and Report for one question. Give it the question id as key. */
+export function QuestionTools({ testRef, paper, q, lang, onLang }: {
+  testRef: TestRef; paper: Paper; q: Question; lang?: Lang; onLang: (lang: Lang) => void;
+}) {
   const place = placeOf(testRef, paper);
   const saved = useStored("ppp:saved-questions")?.some(
     (s) => s.id === q.id && s.exam === place.exam && s.stage === place.stage,
@@ -43,8 +46,8 @@ export function QuestionTools({ testRef, paper, q }: { testRef: TestRef; paper: 
     const done = changeStored("ppp:saved-questions", (list) => {
       const rest = list.filter((s) => s.id !== q.id || s.exam !== place.exam || s.stage !== place.stage);
       if (saved) return rest;
-      const { id, text, options } = q;
-      return [{ id, text, options, ...place, test: testRef, source: paper.title, savedAt: Date.now() }, ...rest];
+      const { text, options, lang: shown } = inLanguage(q, lang);
+      return [{ id: q.id, text, options, lang: shown, image: q.image, optionImages: q.optionImages, ...place, test: testRef, source: paper.title, savedAt: Date.now() }, ...rest];
     });
     setMessage(done ? "" : "This browser is blocking storage, so the question was not saved.");
   }
@@ -66,6 +69,7 @@ export function QuestionTools({ testRef, paper, q }: { testRef: TestRef; paper: 
   return (
     <div className="flex flex-wrap items-center justify-end gap-2 font-sans">
       <p role="status" className="text-sm">{message}</p>
+      {paper.hindi && <LanguageSelect lang={lang} onLang={onLang} />}
       <button aria-pressed={!!saved} onClick={toggleSaved} className={button}>
         <Bookmark aria-hidden className={`size-4 ${saved ? "fill-gold text-gold-dark" : ""}`} />
         {saved ? "Question saved" : "Save question"}

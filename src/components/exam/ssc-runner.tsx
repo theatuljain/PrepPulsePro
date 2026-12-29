@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { formatClock } from "@/lib/time";
 import { PausedScreen } from "./paused-screen";
+import { inLanguage, optionName, OptionText, QuestionText } from "./question-body";
 import { QuestionTools } from "./question-tools";
 import { blue, screen, SscHeader, SscPanel, SscPartTabs, SscSymbols, zooms } from "./ssc-parts";
 import { SubmitDialog, SummaryTable } from "./submit-dialog";
@@ -18,6 +19,7 @@ const infos: [Info, string][] = [
 /** Test screen laid out like the SSC computer based exam. */
 export function SscRunner(props: ExamProps) {
   const { session } = props;
+  const { lang } = session;
   const exam = useExam(props);
   const {
     paper, q, section, last, left, low, timeUp, draft, setDraft, unsaved, counts,
@@ -97,26 +99,26 @@ export function SscRunner(props: ExamProps) {
                 <h2 className="font-[inherit]! font-bold">Question No. {session.current + 1}</h2>
                 <p className="text-sm">{paper.paper[section].name}</p>
               </div>
-              <QuestionTools key={q.id} testRef={props.testRef} paper={paper} q={q} />
+              <QuestionTools key={q.id} testRef={props.testRef} paper={paper} q={q} lang={lang} onLang={(next) => props.onChange({ ...session, lang: next })} />
             </div>
             <fieldset key={q.id} disabled={timeUp} className={`mt-3 border border-[#d4d4d4] ${zooms[zoom]}`}>
               <legend className="sr-only">Question {session.current + 1}</legend>
-              <p id="question" className="px-4 py-3.5 leading-relaxed whitespace-pre-line">{q.text}</p>
+              <div id="question" className="px-4 py-3.5 leading-relaxed"><QuestionText q={q} lang={lang} /></div>
               <div role="radiogroup" aria-labelledby="question">
-                {q.options.map((option, i) => (
+                {inLanguage(q, lang).options.map((option, i) => (
                   // Only the circle selects an answer, so a stray click on the text does nothing.
-                  <div key={option} className="flex border-t border-[#d4d4d4]">
+                  <div key={i} className="flex border-t border-[#d4d4d4]">
                     <span className="flex w-12 shrink-0 items-center justify-center border-r border-[#d4d4d4]">
                       <input
                         type="radio"
                         name={q.id}
-                        aria-label={option}
+                        aria-label={optionName(option, i)}
                         checked={draft === i}
                         onChange={() => setDraft(i)}
                         className="size-6 cursor-pointer accent-[#2a62b8] lg:size-4.5"
                       />
                     </span>
-                    <span className="px-4 py-3">{option}</span>
+                    <span className="min-w-0 px-4 py-3"><OptionText q={q} i={i} lang={lang} /></span>
                   </div>
                 ))}
               </div>

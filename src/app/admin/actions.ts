@@ -4,6 +4,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
 import { removeAffairFile } from "@/lib/affairs";
 import { checkPassword, closeSession, hashPassword, openSession, requireAdmin, setupOpen } from "@/lib/auth";
+import { loadCatalog } from "@/lib/catalog-data";
 import { findStage } from "@/lib/exams";
 import { countJoined, findAdmin, findLive, tables } from "@/lib/store";
 import { fromIstInput } from "@/lib/time";
@@ -88,7 +89,7 @@ export async function saveLive(_: FormState, form: FormData): Promise<FormState>
   const endAt = fromIstInput(text(form, "endAt"));
 
   if (!title) return { error: "Enter a name for the live exam." };
-  if (!findStage(exam, stage)) return { error: "Choose an exam." };
+  if (!findStage((await loadCatalog()).exams, exam, stage)) return { error: "Choose an exam." };
   if (![1, 2, 3].includes(set)) return { error: "Choose a question paper." };
   if (!Number.isInteger(minutes) || minutes < 1 || minutes > 300)
     return { error: "Enter a duration between 1 and 300 minutes." };

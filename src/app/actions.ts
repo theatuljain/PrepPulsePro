@@ -2,11 +2,10 @@
 
 import { randomUUID } from "node:crypto";
 import type { Collection, Filter } from "mongodb";
-import { grade, livePaper, practicePaper, publicPaper } from "@/lib/papers";
-import { findQuestion } from "@/lib/questions";
+import { grade, livePaper, practicePaper, publicPaper, solutionOf } from "@/lib/papers";
 import { reportReasons } from "@/lib/report-reasons";
-import { findLive, tables } from "@/lib/store";
-import type { Attempt, LiveExam, Paper, PracticeAttempt, Ranking, ReportReason, Result, TestRef } from "@/types";
+import { findLive, findQuestion, tables } from "@/lib/store";
+import type { Attempt, LiveExam, Paper, PracticeAttempt, Ranking, ReportReason, Result, Solution, TestRef } from "@/types";
 
 type Fail = { ok: false; error: string };
 export type StartResponse =
@@ -19,7 +18,7 @@ const fail = (error: string): Fail => ({ ok: false, error });
 
 export async function startTest(ref: TestRef, name: string): Promise<StartResponse> {
   if (ref.kind === "practice") {
-    const paper = practicePaper(String(ref.id));
+    const paper = await practicePaper(String(ref.id));
     if (!paper) return fail("This test does not exist.");
     return { ok: true, paper: publicPaper(paper), remaining: paper.meta.minutes * 60_000 };
   }
@@ -27,7 +26,7 @@ export async function startTest(ref: TestRef, name: string): Promise<StartRespon
   const cleanName = String(name).trim().slice(0, 60);
   if (!cleanName) return fail("Enter your name to join the live exam.");
   const live = await findLive(ref.id);
-  const paper = live && livePaper(live);
+  const paper = live && (await livePaper(live));
   if (!live || !paper) return fail("This live exam was removed.");
   const now = Date.now();
   if (now < live.startAt) return fail("This live exam has not started yet.");
@@ -41,7 +40,7 @@ export async function startTest(ref: TestRef, name: string): Promise<StartRespon
 function cleanAnswers(input: Record<string, number>) {
   return Object.fromEntries(
     Object.entries(input ?? {}).filter(
-      ([, v]) => Number.isInteger(v) && v >= 0 && v <= 3,
+      ([, v]) => Number.isInteger(v) && v >= 0 && v <= 4,
     ),
   );
 }
@@ -50,7 +49,7 @@ function cleanAnswers(input: Record<string, number>) {
 const ranked = (liveId: string) => ({ liveId, submittedAt: { $exists: true }, late: { $ne: true } });
 
 async function liveResult(live: LiveExam, attempt: Attempt): Promise<Result> {
-  const paper = livePaper(live)!;
+  const paper = (await livePaper(live))!;
   const result = grade(paper, attempt.answers ?? {}, Date.now() >= live.endAt);
   const [participants, better] = await Promise.all([
     tables.attempts().countDocuments(ranked(live.id)),
@@ -65,9 +64,10 @@ async function liveResult(live: LiveExam, attempt: Attempt): Promise<Result> {
 }
 
 /** Keeps the latest score of one student for ranking. A test still works if saving fails. */
-async function savePractice(testId: string, name: string, result: Result, attemptId?: string) {
+async function savePractice(testId: string, title: string, name: string, result: Result, attemptId?: string) {
   try {
     const score = {
+      title,
       name: name.trim().slice(0, 60) || "Student",
       score: result.score,
       max: result.max,
@@ -120,15 +120,16 @@ export async function submitTest(
 ): Promise<SubmitResponse> {
   const clean = cleanAnswers(answers);
   if (ref.kind === "practice") {
-    const paper = practicePaper(String(ref.id));
+    // Hidden exams are included, so a test that was already open can still be submitted.
+    const paper = await practicePaper(String(ref.id), { hidden: true });
     if (!paper) return fail("This test does not exist.");
     const result = grade(paper, clean, true);
-    const saved = await savePractice(String(ref.id), String(name), result, attemptId && String(attemptId));
+    const saved = await savePractice(String(ref.id), `${paper.meta.title}, ${paper.meta.subtitle}`, String(name), result, attemptId && String(attemptId));
     return { ok: true, result, attemptId: saved };
   }
   const mine = { _id: String(attemptId), liveId: String(ref.id) };
   const [live, started] = await Promise.all([findLive(ref.id), tables.attempts().findOne(mine)]);
-  const paper = live && livePaper(live);
+  const paper = live && (await livePaper(live));
   if (!live || !started || !paper) return fail("This live exam was removed.");
   if (!started.submittedAt) {
     const now = Date.now();
@@ -163,9 +164,9 @@ export async function reportQuestion(
   questionId: string,
   reason: ReportReason,
 ): Promise<{ ok: true } | Fail> {
-  if (!Object.hasOwn(reportReasons, reason) || !findQuestion(questionId)) return fail("This question does not exist.");
+  if (!Object.hasOwn(reportReasons, reason) || !(await findQuestion(questionId))) return fail("This question does not exist.");
   const live = ref.kind === "live" ? await findLive(ref.id) : null;
-  const paper = ref.kind === "practice" ? practicePaper(String(ref.id)) : live && livePaper(live);
+  const paper = ref.kind === "practice" ? await practicePaper(String(ref.id), { hidden: true }) : live && (await livePaper(live));
   if (!paper) return fail("This test was removed.");
   await tables.reports().updateOne(
     { _id: `${questionId}:${reason}` },
@@ -182,12 +183,12 @@ export async function reportQuestion(
 export async function getSolution(
   ref: TestRef,
   questionId: string,
-): Promise<{ ok: true; answer: number; explanation: string } | Fail> {
-  const question = findQuestion(questionId);
+): Promise<({ ok: true } & Solution) | Fail> {
+  const question = await findQuestion(questionId);
   if (!question) return fail("This question was removed.");
   if (ref.kind === "live") {
     const live = await findLive(ref.id);
     if (live && Date.now() < live.endAt) return fail("The answer opens after the live exam closes for everyone.");
   }
-  return { ok: true, answer: question.answer, explanation: question.explanation };
+  return { ok: true, ...solutionOf(question) };
 }

@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { AdminHead, Empty } from "@/components/admin/page-parts";
 import { requireAdmin } from "@/lib/auth";
+import { loadCatalog } from "@/lib/catalog-data";
 import { findStage } from "@/lib/exams";
 import { listAttempts, listLive } from "@/lib/store";
 import { currentTime, formatIst } from "@/lib/time";
 
 export default async function LiveExams() {
   await requireAdmin();
-  const [live, attempts] = await Promise.all([listLive(), listAttempts()]);
+  const [live, attempts, { exams }] = await Promise.all([listLive(), listAttempts(), loadCatalog()]);
   const now = currentTime();
   return (
     <>
@@ -19,7 +20,7 @@ export default async function LiveExams() {
       ) : (
         <ul className="panel divide-y divide-line">
           {[...live].sort((a, b) => b.startAt - a.startAt).map((l) => {
-            const found = findStage(l.exam, l.stage);
+            const found = findStage(exams, l.exam, l.stage);
             const status = now < l.startAt ? "Upcoming" : now < l.endAt ? "Open now" : "Finished";
             return (
               <li key={l.id} className="flex flex-wrap items-center justify-between gap-4 p-4 sm:px-5">

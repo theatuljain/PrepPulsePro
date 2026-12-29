@@ -1,10 +1,55 @@
-export type SubjectKey = "reasoning" | "gk" | "maths" | "english" | "hindi";
-
 /** What the browser receives: never includes the answer. */
-export type Question = { id: string; text: string; options: string[] };
+export type Question = {
+  id: string;
+  text: string;
+  options: string[];
+  image?: Picture;
+  /** One place for each option. null where the option has no picture. */
+  optionImages?: (Picture | null)[];
+  /** The same question in Hindi. Missing when it is written in one language only. */
+  hi?: { text: string; options: string[] };
+};
+
+/** A picture in the images table, with its size in pixels. */
+export type Picture = { id: string; w: number; h: number };
+
+export type Lang = "en" | "hi";
+
+export type Solution = { answer: number; explanation: string; explanationHi?: string; solutionImage?: Picture };
+
+/** A question as it is saved, with its answer. */
+export type BankQuestion = Question & Solution & {
+  subject: string;
+  order: number;
+  /** The uploaded paper it belongs to. Missing for the sample questions of the bank. */
+  paper?: string;
+  topic?: string;
+};
+
+/** A question paper that the admin uploaded. Its questions are in the questions table. */
+export type PaperRow = {
+  id: string;
+  title: string;
+  exam: string;
+  stage: string;
+  /** The year of a previous year paper. Missing for a mock test. */
+  year?: number;
+  /** When the real paper was held, such as "10 Sep 2025, Shift 1". */
+  held?: string;
+  minutes: number;
+  marks: number;
+  negative: number;
+  sections: { key: string; name: string }[];
+  /** The number of questions. */
+  count: number;
+  /** Students see it only after it is published. */
+  published: boolean;
+  createdAt: number;
+};
 
 export type PaperSection = {
-  key: SubjectKey;
+  /** The subject. */
+  key: string;
   name: string;
   questions: Question[];
 };
@@ -26,6 +71,8 @@ export type PaperMeta = {
   negative: number;
   sections: { name: string; count: number }[];
   note?: string;
+  /** Students can switch to Hindi. */
+  hindi?: boolean;
   backHref: string;
 };
 
@@ -49,7 +96,7 @@ export type Result = {
   unattempted: number;
   sections: SectionResult[];
   /** null while a live exam is still open, so answers cannot leak. */
-  solutions: Record<string, { answer: number; explanation: string }> | null;
+  solutions: Record<string, Solution> | null;
   rank?: number;
   participants?: number;
   late?: boolean;
@@ -70,6 +117,8 @@ export type LiveExam = {
 export type PracticeAttempt = {
   id: string;
   testId: string;
+  /** The name of the test, so it can still be read after the exam is deleted. */
+  title?: string;
   name: string;
   score: number;
   max: number;
@@ -128,6 +177,8 @@ export type SavedQuestion = Question & {
   stage: string;
   test: TestRef;
   source: string;
+  /** The language it was saved in. */
+  lang?: Lang;
   savedAt: number;
 };
 

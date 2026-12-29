@@ -2,19 +2,20 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { exams } from "@/lib/exams";
 import { findTest } from "@/lib/tests";
+import { useCatalog } from "./catalog-context";
 import { countBy, ExamPills } from "./exam-pills";
 import { useStored } from "./stored";
 import { TestRow } from "./test-row";
 
 export function SavedTestsView() {
+  const { exams } = useCatalog();
   const saved = useStored("ppp:saved-tests");
   const [exam, setExam] = useState("");
 
   if (!saved) return <p className="mt-6">Opening your saved tests…</p>;
 
-  const tests = saved.flatMap((s) => findTest(s.id) ?? []);
+  const tests = saved.flatMap((s) => findTest(exams, s.id) ?? []);
   if (tests.length === 0) {
     return (
       <div className="mt-6 rounded-2xl border border-line bg-white p-6 sm:p-8">

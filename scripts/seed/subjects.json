@@ -1,0 +1,7 @@
+[
+{"slug":"reasoning","name":"General Intelligence & Reasoning","topics":["Analogy","Series","Coding and decoding","Blood relations","Syllogism","Direction sense","Ranking","Venn diagrams"],"order":1},
+{"slug":"gk","name":"General Awareness","topics":["History","Polity","Geography","Economy","General science","Static GK","Awards and sports"],"order":2},
+{"slug":"maths","name":"Quantitative Aptitude","topics":["Percentage","Profit and loss","Interest","Ratio","Time and work","Speed and distance","Algebra","Geometry","Trigonometry"],"order":3},
+{"slug":"english","name":"English","topics":["Synonyms and antonyms","Spelling","Idioms","One-word substitution","Error spotting","Active and passive voice","Direct and indirect speech"],"order":4},
+{"slug":"hindi","name":"Hindi (हिंदी)","topics":["पर्यायवाची","विलोम","संधि","समास","मुहावरे","शुद्ध वर्तनी","उपसर्ग और प्रत्यय"],"order":5}
+]

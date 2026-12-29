@@ -2,11 +2,14 @@ import { House } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
+import { CatalogProvider } from "@/components/catalog-context";
 import { SearchForm } from "@/components/search-form";
 import { SlimFooter } from "@/components/site-footer";
 import { NavLinks, SiteNav } from "@/components/site-nav";
+import { getShown } from "@/lib/catalog-data";
 
-export default function SiteLayout({ children }: { children: React.ReactNode }) {
+export default async function SiteLayout({ children }: { children: React.ReactNode }) {
+  const catalog = await getShown();
   return (
     <div className="min-h-dvh bg-ivory lg:pl-64">
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col overflow-y-auto border-r border-line bg-white p-4 lg:flex">
@@ -36,7 +39,9 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
             </Link>
           </div>
         </header>
-        <main className="flex-1">{children}</main>
+        <main className="flex-1">
+          <CatalogProvider value={catalog}>{children}</CatalogProvider>
+        </main>
         <SlimFooter />
       </div>
 

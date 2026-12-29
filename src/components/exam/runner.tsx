@@ -3,9 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import { markText } from "@/lib/exams";
 import { formatClock } from "@/lib/time";
-import type { Paper } from "@/types";
+import type { Lang, Paper } from "@/types";
 import { ExamFrame, looks, type Action, type Skin } from "./exam-frame";
 import { PausedScreen } from "./paused-screen";
+import { optionName, OptionText, QuestionText, inLanguage } from "./question-body";
 import { QuestionTools } from "./question-tools";
 import { SubmitDialog } from "./submit-dialog";
 import { useExam, type ExamProps } from "./use-exam";
@@ -25,6 +26,7 @@ export function Runner(props: ExamProps & { skin: Skin }) {
   const sectionBox = useRef<HTMLDialogElement>(null);
   const look = looks[skin];
   const standard = skin === "standard";
+  const { lang } = session;
 
   if (paused) return <PausedScreen exam={exam} session={session} />;
 
@@ -119,14 +121,14 @@ export function Runner(props: ExamProps & { skin: Skin }) {
           </button>
         }
       >
-        <div className="mb-4"><QuestionTools key={q.id} testRef={props.testRef} paper={paper} q={q} /></div>
+        <div className="mb-4"><QuestionTools key={q.id} testRef={props.testRef} paper={paper} q={q} lang={lang} onLang={(next) => props.onChange({ ...session, lang: next })} /></div>
         <fieldset key={q.id} disabled={timeUp} className={`max-w-3xl ${large ? "text-2xl" : standard ? "text-lg" : "text-base"}`}>
-          <legend className="leading-relaxed whitespace-pre-line">{q.text}</legend>
+          <legend className="leading-relaxed"><QuestionText q={q} lang={lang} /></legend>
           <div className={standard ? "mt-5 space-y-2.5" : "mt-4 space-y-1"}>
-            {q.options.map((option, i) => (
+            {inLanguage(q, lang).options.map((option, i) => (
               // Only the circle selects an answer, so a stray click on the text does nothing.
               <div
-                key={option}
+                key={i}
                 className={
                   standard
                     ? "flex items-center gap-4 rounded-md border border-line px-4 py-3 has-checked:border-brand has-checked:bg-[#eaf3f1]"
@@ -136,12 +138,12 @@ export function Runner(props: ExamProps & { skin: Skin }) {
                 <input
                   type="radio"
                   name={q.id}
-                  aria-label={option}
+                  aria-label={optionName(option, i)}
                   checked={draft === i}
                   onChange={() => setDraft(i)}
                   className={`size-6 shrink-0 cursor-pointer lg:size-5 ${standard ? "accent-brand" : "accent-[#0c7cd5]"}`}
                 />
-                <span>{option}</span>
+                <OptionText q={q} i={i} lang={lang} />
               </div>
             ))}
           </div>
@@ -151,7 +153,7 @@ export function Runner(props: ExamProps & { skin: Skin }) {
         </p>
       </ExamFrame>
 
-      {sheet && <SheetDialog sheet={sheet} paper={paper} onClose={() => setSheet(null)} />}
+      {sheet && <SheetDialog sheet={sheet} paper={paper} lang={lang} onClose={() => setSheet(null)} />}
 
       <dialog ref={sectionBox} aria-labelledby="section-title" className="m-auto w-[min(32rem,94vw)] rounded-lg p-5 text-ink sm:p-7">
         <h2 id="section-title" className="text-2xl font-bold">Submit {paper.paper[section].name}?</h2>
@@ -171,7 +173,7 @@ export function Runner(props: ExamProps & { skin: Skin }) {
 }
 
 /** The whole paper or the rules, over the test. The clock keeps running. */
-function SheetDialog({ sheet, paper, onClose }: { sheet: Sheet; paper: Paper; onClose: () => void }) {
+function SheetDialog({ sheet, paper, lang, onClose }: { sheet: Sheet; paper: Paper; lang?: Lang; onClose: () => void }) {
   const box = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     if (!box.current?.open) box.current?.showModal();
@@ -195,7 +197,7 @@ function SheetDialog({ sheet, paper, onClose }: { sheet: Sheet; paper: Paper; on
           <section key={s.key} className="mt-5">
             <h3 className="font-bold">{s.name}</h3>
             <ol start={paper.paper.slice(0, n).reduce((t, x) => t + x.questions.length, 1)} className="mt-2 list-decimal space-y-3 pl-8">
-              {s.questions.map((x) => <li key={x.id} className="whitespace-pre-line">{x.text}</li>)}
+              {s.questions.map((x) => <li key={x.id}><QuestionText q={x} lang={lang} /></li>)}
             </ol>
           </section>
         ))
